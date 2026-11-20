@@ -10,11 +10,17 @@ class CurrencyConverter
     private const CACHE_KEY = 'store.usd_to_npr_rate';
 
     /**
+     * The rate is memoized for the lifetime of this (singleton) instance so a
+     * single request never asks the cache store more than once.
+     */
+    private ?float $rate = null;
+
+    /**
      * The configured USD to NPR rate, cached until the setting is saved.
      */
     public function rate(): float
     {
-        return (float) Cache::rememberForever(
+        return $this->rate ??= (float) Cache::rememberForever(
             self::CACHE_KEY,
             fn (): string => (string) StoreSetting::current()->usd_to_npr_rate,
         );
@@ -71,10 +77,13 @@ class CurrencyConverter
     }
 
     /**
-     * Forget the cached rate. Called whenever the setting is saved.
+     * Forget the memoized rate and the cached rate. Called whenever the
+     * setting is saved.
      */
     public function forgetRate(): void
     {
+        $this->rate = null;
+
         Cache::forget(self::CACHE_KEY);
     }
 

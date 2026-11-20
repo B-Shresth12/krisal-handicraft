@@ -88,6 +88,53 @@ class ProductAdminTest extends TestCase
             ->assertHasFormErrors(['compare_at_price_npr']);
     }
 
+    public function test_compare_at_price_in_npr_is_validated_even_when_the_override_is_blank(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState([
+                'price' => 100,
+                'price_npr' => 9000,
+                'compare_at_price' => 60,
+                'compare_at_price_npr' => null,
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['compare_at_price_npr']);
+    }
+
+    public function test_compare_at_price_in_npr_passes_when_it_is_higher_than_the_price(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState([
+                'price' => 60,
+                'price_npr' => 9000,
+                'compare_at_price' => 80,
+                'compare_at_price_npr' => null,
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        // 80 * 135 = 10800, which is above the 9000 NPR price override.
+        $this->assertSame(10800, Product::where('public_id', '1122334455')->firstOrFail()->effective_compare_at_price_npr);
+    }
+
+    public function test_npr_override_is_whole_rupees_only(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState(['price_npr' => 9000.5]))
+            ->call('create')
+            ->assertHasFormErrors(['price_npr']);
+    }
+
+    public function test_slug_is_generated_from_the_name_until_it_is_manually_edited(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm(['name' => 'Moon Light Bowl'])
+            ->assertFormSet(['slug' => 'moon-light-bowl'])
+            ->fillForm(['slug' => 'my-custom-bowl'])
+            ->fillForm(['name' => 'A Completely Different Name'])
+            ->assertFormSet(['slug' => 'my-custom-bowl']);
+    }
+
     public function test_npr_override_must_be_greater_than_zero(): void
     {
         Livewire::test(CreateProduct::class)
@@ -154,7 +201,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(2, $first->fresh()->sort_order);
     }
 
-    public function test_navigation_badge_counts_low_and_out_of_stock_products(): void
+    public function test_navigation_badge_counts_only_active_low_and_out_of_stock_products(): void
     {
         config(['shop.low_stock_threshold' => 2]);
 
@@ -163,6 +210,7 @@ class ProductAdminTest extends TestCase
         Product::factory()->for($this->category)->create(['stock_quantity' => 2]);
         Product::factory()->for($this->category)->create(['stock_quantity' => 3]);
         Product::factory()->for($this->category)->create(['stock_quantity' => 5]);
+        Product::factory()->for($this->category)->create(['stock_quantity' => 0, 'is_active' => false]);
 
         $this->assertSame('3', ProductResource::getNavigationBadge());
         $this->assertSame('warning', ProductResource::getNavigationBadgeColor());

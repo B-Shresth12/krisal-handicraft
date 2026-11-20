@@ -82,11 +82,14 @@ class ProductsTable
                         StockStatus::OutOfStock->value => 'danger',
                     }),
                 ToggleColumn::make('is_active')
-                    ->label('Active'),
+                    ->label('Active')
+                    ->disabled(fn (Product $record): bool => $record->trashed()),
                 ToggleColumn::make('is_bestseller')
-                    ->label('Bestseller'),
+                    ->label('Bestseller')
+                    ->disabled(fn (Product $record): bool => $record->trashed()),
                 ToggleColumn::make('is_new_arrival')
-                    ->label('New'),
+                    ->label('New')
+                    ->disabled(fn (Product $record): bool => $record->trashed()),
                 TextColumn::make('collections_count')
                     ->counts('collections')
                     ->label('Collections')
@@ -171,6 +174,7 @@ class ProductsTable
                         ->action(fn (Collection $records) => $records->each(
                             fn (Product $record) => $record->update(['is_active' => true]),
                         ))
+                        ->successNotificationTitle('Products activated')
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('deactivate')
                         ->label('Deactivate')
@@ -178,6 +182,7 @@ class ProductsTable
                         ->action(fn (Collection $records) => $records->each(
                             fn (Product $record) => $record->update(['is_active' => false]),
                         ))
+                        ->successNotificationTitle('Products deactivated')
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('markBestseller')
                         ->label('Mark bestseller')
@@ -185,6 +190,7 @@ class ProductsTable
                         ->action(fn (Collection $records) => $records->each(
                             fn (Product $record) => $record->update(['is_bestseller' => true]),
                         ))
+                        ->successNotificationTitle('Products marked as bestsellers')
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('unmarkBestseller')
                         ->label('Unmark bestseller')
@@ -192,6 +198,7 @@ class ProductsTable
                         ->action(fn (Collection $records) => $records->each(
                             fn (Product $record) => $record->update(['is_bestseller' => false]),
                         ))
+                        ->successNotificationTitle('Bestseller flag removed')
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('changeCategory')
                         ->label('Change category')
@@ -206,6 +213,7 @@ class ProductsTable
                         ->action(fn (Collection $records, array $data) => $records->each(
                             fn (Product $record) => $record->update(['category_id' => $data['category_id']]),
                         ))
+                        ->successNotificationTitle('Category updated')
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),

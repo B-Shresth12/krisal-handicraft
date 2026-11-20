@@ -15,7 +15,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 class ProductResource extends Resource
@@ -55,17 +54,15 @@ class ProductResource extends Resource
     }
 
     /**
-     * A cheap, short-lived count for the low/out-of-stock navigation badge.
+     * A cheap indexed count. The products table has indexes on is_active and
+     * stock_quantity, and deliberately no cache so it is always accurate.
      */
     public static function getNavigationBadge(): ?string
     {
-        $count = Cache::remember(
-            'catalog.low_stock_count',
-            now()->addMinutes(5),
-            fn (): int => Product::query()
-                ->where('stock_quantity', '<=', (int) config('shop.low_stock_threshold', 2))
-                ->count(),
-        );
+        $count = Product::query()
+            ->where('is_active', true)
+            ->where('stock_quantity', '<=', (int) config('shop.low_stock_threshold', 2))
+            ->count();
 
         return $count > 0 ? (string) $count : null;
     }

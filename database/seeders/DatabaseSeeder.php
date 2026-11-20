@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,16 +11,14 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * AdminUserSeeder requires ADMIN_EMAIL and ADMIN_PASSWORD to be set, so
+     * there is never a default password created by the seeding process.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
         $this->call(StoreSettingsSeeder::class);
+        $this->call(CatalogSeeder::class);
+        $this->call(AdminUserSeeder::class);
     }
 }

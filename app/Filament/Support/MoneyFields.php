@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Enums\Currency;
+use App\Rules\CompareAtPriceNprRule;
 use App\Services\CurrencyConverter;
 use Closure;
 use Filament\Forms\Components\TextInput;
@@ -11,7 +12,7 @@ use Filament\Schemas\Components\Utilities\Get;
 class MoneyFields
 {
     /**
-     * Build a USD input and its optional NPR override side by side.
+     * Build a USD input and its optional whole-rupee NPR override side by side.
      *
      * @return array{0: TextInput, 1: TextInput}
      */
@@ -35,13 +36,13 @@ class MoneyFields
         $npr = TextInput::make($nprField)
             ->label("{$label} (NPR override)")
             ->prefix(Currency::Npr->symbol())
-            ->numeric()
-            ->step(0.01)
-            ->minValue(0.01)
+            ->integer()
+            ->step(1)
+            ->minValue(1)
             ->placeholder(fn (Get $get): ?string => filled($get($field))
                 ? number_format((int) app(CurrencyConverter::class)->usdToNpr($get($field)))
                 : null)
-            ->helperText(fn (): string => 'Leave blank to convert automatically at 1 USD = '
+            ->helperText(fn (): string => 'Whole rupees. Leave blank to convert automatically at 1 USD = '
                 .app(CurrencyConverter::class)->formattedRate().' NPR.');
 
         if ($compareTo === null) {
@@ -58,25 +59,11 @@ class MoneyFields
             }
         });
 
-        $npr->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $compareTo): void {
-            if (blank($get("{$compareTo}_npr")) && blank($get($nprField))) {
-                return;
-            }
-
-            $converter = app(CurrencyConverter::class);
-
-            $priceNpr = filled($get("{$compareTo}_npr"))
-                ? (float) $get("{$compareTo}_npr")
-                : $converter->usdToNpr($get($compareTo));
-
-            $compareNpr = filled($value)
-                ? (float) $value
-                : $converter->usdToNpr($get($field));
-
-            if ($priceNpr === null || $compareNpr === null || $compareNpr <= $priceNpr) {
-                $fail('The compare-at price in NPR must be greater than the price in NPR.');
-            }
-        });
+        $npr->rule(fn (Get $get): CompareAtPriceNprRule => new CompareAtPriceNprRule(
+            priceUsd: fn (): mixed => $get($compareTo),
+            priceNpr: fn (): mixed => $get("{$compareTo}_npr"),
+            compareAtUsd: fn (): mixed => $get($field),
+        ));
 
         return [$usd, $npr];
     }

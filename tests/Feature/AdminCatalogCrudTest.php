@@ -142,6 +142,30 @@ class AdminCatalogCrudTest extends TestCase
         $this->assertCount(2, Storage::disk('public')->files('catalog'));
     }
 
+    public function test_duplicate_repeater_values_show_a_validation_error(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm([
+                'name' => 'Two Bronze Bowls',
+                'slug' => 'two-bronze-bowls',
+                'public_id' => '5555555555',
+                'category_id' => Category::factory()->create()->id,
+                'price' => 100,
+                'stock_quantity' => 2,
+                'is_active' => true,
+                'colors' => [
+                    ['name' => 'Bronze', 'hex' => '#A87C4F'],
+                    ['name' => 'Bronze', 'hex' => '#A87C4F'],
+                ],
+                'sizes' => [
+                    ['label' => 'Medium'],
+                    ['label' => 'Medium'],
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['colors.0.name', 'colors.1.name', 'sizes.0.label', 'sizes.1.label']);
+    }
+
     public function test_repeater_rows_can_be_reordered_and_deleted(): void
     {
         $product = Product::factory()->create();
@@ -189,6 +213,9 @@ class AdminCatalogCrudTest extends TestCase
             'slug' => 'moon-bowl',
             'public_id' => '9876543210',
             'is_active' => true,
+            'rating' => 4.8,
+            'review_count' => 12,
+            'sort_order' => 4,
         ]);
 
         $product->images()->create(['path' => 'catalog/moon.jpg', 'alt_text' => 'Moon', 'sort_order' => 1]);
@@ -207,7 +234,11 @@ class AdminCatalogCrudTest extends TestCase
         $this->assertFalse($copy->is_active);
         $this->assertNotSame($product->slug, $copy->slug);
         $this->assertNotSame($product->public_id, $copy->public_id);
+        $this->assertEquals(0, $copy->rating);
+        $this->assertSame(0, $copy->review_count);
+        $this->assertSame(5, $copy->sort_order);
         $this->assertCount(1, $copy->images);
+        $this->assertSame($product->images()->first()->path, $copy->images->first()->path);
         $this->assertCount(1, $copy->colors);
         $this->assertCount(1, $copy->sizes);
         $this->assertCount(1, $copy->specifications);

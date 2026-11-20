@@ -9,7 +9,10 @@ use App\Models\User;
 use App\Services\CurrencyConverter;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
+use Mockery;
 use Tests\TestCase;
 
 class CurrencyTest extends TestCase
@@ -45,6 +48,28 @@ class CurrencyTest extends TestCase
         StoreSetting::current()->update(['usd_to_npr_rate' => 150]);
 
         $this->assertSame(150, (int) $this->converter->rate());
+    }
+
+    public function test_the_rate_lookup_hits_the_cache_store_at_most_once_per_request(): void
+    {
+        Cache::spy();
+        Cache::shouldReceive('rememberForever')
+            ->once()
+            ->andReturn('135');
+
+        $converter = app(CurrencyConverter::class);
+
+        $this->assertSame(135.0, $converter->rate());
+        $this->assertSame(135.0, $converter->rate());
+        $this->assertSame(135.0, $converter->rate());
+    }
+
+    public function test_the_converter_is_a_singleton(): void
+    {
+        $this->assertSame(
+            app(CurrencyConverter::class),
+            app(CurrencyConverter::class),
+        );
     }
 
     public function test_usd_to_npr_rounds_to_whole_rupees_half_up(): void
@@ -153,6 +178,56 @@ class CurrencyTest extends TestCase
             ->fillForm(['usd_to_npr_rate' => 0])
             ->call('save')
             ->assertHasFormErrors(['usd_to_npr_rate']);
+    }
+
+    public function test_the_rate_must_be_within_the_sensible_range(): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true]));
+
+        Livewire::test(StoreSettings::class)
+            ->fillForm(['usd_to_npr_rate' => 1001])
+            ->call('save')
+            ->assertHasFormErrors(['usd_to_npr_rate']);
+    }
+
+    public function test_a_rate_change_over_twenty_percent_requires_confirmation(): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true]));
+
+        Livewire::test(StoreSettings::class)
+            ->fillForm(['usd_to_npr_rate' => 200])
+            ->call('save')
+            ->assertHasFormErrors(['rate_confirmation']);
+
+        $this->assertEquals(135, (float) StoreSetting::current()->usd_to_npr_rate);
+
+        Livewire::test(StoreSettings::class)
+            ->fillForm(['usd_to_npr_rate' => 200, 'rate_confirmation' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertEquals(200, (float) StoreSetting::current()->usd_to_npr_rate);
+    }
+
+    public function test_every_rate_change_is_logged(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+
+        $this->actingAs($user);
+
+        Log::spy();
+        Log::shouldReceive('info')
+            ->once()
+            ->with('Store USD to NPR rate changed', Mockery::on(
+                fn (array $context): bool => $context['user_id'] === $user->id
+                    && $context['old'] === 135.0
+                    && $context['new'] === 140.0,
+            ));
+
+        Livewire::test(StoreSettings::class)
+            ->fillForm(['usd_to_npr_rate' => 140])
+            ->call('save')
+            ->assertHasNoFormErrors();
     }
 
     public function test_guests_cannot_open_the_settings_page(): void

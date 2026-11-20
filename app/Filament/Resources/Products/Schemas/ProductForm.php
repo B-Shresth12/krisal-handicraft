@@ -34,9 +34,18 @@ class ProductForm
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set, string $operation): void {
-                                        if ($operation === 'create') {
-                                            $set('slug', Str::slug((string) $get('name')));
+                                    ->afterStateUpdated(function (Get $get, Set $set, string $operation, ?string $old, mixed $state): void {
+                                        if ($operation !== 'create') {
+                                            return;
+                                        }
+
+                                        // Only keep the slug in sync while it is still
+                                        // the automatically generated value (or empty).
+                                        $currentSlug = (string) $get('slug');
+                                        $previousAutoSlug = blank($old) ? '' : Str::slug($old);
+
+                                        if (blank($currentSlug) || $currentSlug === $previousAutoSlug) {
+                                            $set('slug', Str::slug((string) $state));
                                         }
                                     })
                                     ->columnSpanFull(),
@@ -106,6 +115,7 @@ class ProductForm
                                             ->schema([
                                                 FileUpload::make('path')
                                                     ->label('Image')
+                                                    ->distinct()
                                                     ->image()
                                                     ->disk('public')
                                                     ->directory('catalog')
@@ -132,6 +142,7 @@ class ProductForm
                                             ->schema([
                                                 TextInput::make('name')
                                                     ->required()
+                                                    ->distinct()
                                                     ->maxLength(255),
                                                 ColorPicker::make('hex')
                                                     ->label('Colour')
@@ -150,6 +161,7 @@ class ProductForm
                                             ->schema([
                                                 TextInput::make('label')
                                                     ->required()
+                                                    ->distinct()
                                                     ->maxLength(255),
                                             ]),
                                     ]),
@@ -166,6 +178,7 @@ class ProductForm
                                             ->schema([
                                                 TextInput::make('label')
                                                     ->required()
+                                                    ->distinct()
                                                     ->maxLength(255),
                                                 Textarea::make('value')
                                                     ->rows(2)
