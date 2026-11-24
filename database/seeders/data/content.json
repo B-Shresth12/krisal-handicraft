@@ -1,0 +1,286 @@
+{
+  "_meta": {
+    "generated_from": "krisal-handicraft-frontend/src/data/storeConfig.ts + services/orderService.ts + components/cart/CartSummary.tsx",
+    "base_currency": "USD",
+    "notes": [
+      "is_featured/sort_order for reviews follow the order shown on the homepage (first 3 featured).",
+      "Coupon rules come from CartSummary.tsx; no validity dates or usage limits existed in the frontend, so none are set.",
+      "brand_assets are filenames; copy files from frontend src/assets/images or public/assets/aistudio."
+    ]
+  },
+  "store_settings": {
+    "brand_name": "Krisal Handicraft",
+    "etsy_shop_name": "FullMoonChakra",
+    "tagline": "Handmade in the Himalayas, Made for Your Peace",
+    "location": "Kathmandu, Bagmati Province, Nepal",
+    "support_email": "support@krisalhandicraft.com",
+    "etsy_url": "https://fullmoonchakra.etsy.com",
+    "etsy_shop_url": "https://www.etsy.com/shop/FullMoonChakra?etsrc=sdt",
+    "instagram_url": "https://www.instagram.com/fullmoon_chakra/",
+    "facebook_url": "https://www.facebook.com/ssinging.bowl",
+    "hero_kicker": "Kathmandu, Nepal · Handcrafted Sound Healing & Meditation Instruments",
+    "hero_title": "Handmade in the Himalayas, Made for Your Peace",
+    "hero_subtitle": "Authentic Tibetan singing bowls, Full Moon chakra sets, hammered Himalayan gongs, Tibetan prayer wheels, and hand-carved meditation instruments crafted by Nepali master artisans.",
+    "hero_primary_cta_label": "Shop Collection",
+    "hero_primary_cta_link": "/shop",
+    "hero_secondary_cta_label": "Explore Chakra Sets",
+    "hero_secondary_cta_link": "/shop?category=chakra-set",
+    "hero_image": "hero_singing_bowl_1794811478741.jpg",
+    "workshop_image": "carved_buddha_bowl_1794811479865.jpg",
+    "logo_path": "/assets/aistudio/Krisal-Handicraft-11_17ced515.jpg",
+    "promo_banner_headline": "30% Off · Free Worldwide Delivery",
+    "promo_announcement_date": "2026-01-07",
+    "promo_announcement_title": "Grab the Discount Now",
+    "promo_announcement_text": "All our products are handcrafted in the Himalayas and carefully selected for their beautiful sound and lasting quality. Each singing bowl is unique, carrying its own story.",
+    "promo_shipping_highlight": "Free delivery available across listed items",
+    "about_headline": "Handmade in the Himalayas, Made for Your Peace",
+    "about_location_label": "Kathmandu, Bagmati Province, Nepal",
+    "about_story_paragraphs": [
+      "Welcome to Krisal Handicraft (FullMoonChakra) from Kathmandu, Nepal.",
+      "We offer handmade singing bowls, gongs, bells, and tingshas, created by skilled local artisans using traditional methods. Each piece is unique and carefully selected for its sound quality and positive energy.",
+      "Our products are perfect for meditation, sound healing, relaxation, and creating a peaceful space at home.",
+      "We work closely with artisans to support their craft and make sure you receive authentic, high-quality spiritual tools."
+    ],
+    "metric_rating": 4.5,
+    "metric_review_count": 12,
+    "metric_sales_count": 27,
+    "metric_admirers_count": 43,
+    "metric_on_etsy_since": "2026",
+    "metric_tenure_label": "10 months on Etsy",
+    "metric_total_listings_count": 139
+  },
+  "team_members": [
+    {
+      "name": "Dinesh Ghale",
+      "role": "Owner",
+      "bio": "Hi, I'm Dinesh Ghale, founder of FullMoonChakra & Krisal Handicraft. From a 30+ year family tradition in Himalayan sound healing instruments, I work with handmade singing bowls, gongs, and chakra tools chosen for their pure sound and quality.",
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "name": "Kushal Magar",
+      "role": "Marketer, Customer Service",
+      "bio": "Hi, I'm Kushal Magar. I work in marketing and customer service, focused on building strong brands and providing clear, helpful support. I believe in simple communication, honest work, and creating a smooth experience for every customer.",
+      "sort_order": 2,
+      "is_active": true
+    },
+    {
+      "name": "Subin Magar",
+      "role": "Maker, Designer",
+      "bio": "Hi, I'm Subin Magar. I'm a maker and designer with hands-on experience in traditional Himalayan craftsmanship. I focus on detail, precision, and honest work in every piece I handle.",
+      "sort_order": 3,
+      "is_active": true
+    },
+    {
+      "name": "Aayush Gurung",
+      "role": "Photographer",
+      "bio": "Hi, I'm Aayush Gurung. I work as a photographer, focused on capturing moments with clarity, emotion, and detail. I believe in simple storytelling through honest and creative visuals.",
+      "sort_order": 4,
+      "is_active": true
+    }
+  ],
+  "production_partners": [
+    {
+      "name": "Nepalese Arts & Craft Export",
+      "location": "Kathmandu, Nepal",
+      "description": "Renowned for manufacturing traditional handcrafted metal products, particularly high-quality singing bowls, gongs, and sacred metal artworks with master artisans.",
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "name": "Seven Chakra Handicraft",
+      "location": "Kathmandu, Nepal",
+      "description": "Dedicated Kathmandu workshop specializing in matched seven-chakra singing bowl sets, precision-tuned healing bowls, and carved spiritual metalwork.",
+      "sort_order": 2,
+      "is_active": true
+    }
+  ],
+  "reviews": [
+    {
+      "source_ref": "rev-jane",
+      "author_name": "Jane",
+      "rating": 4,
+      "comment": "Good",
+      "reviewed_at": "2026-11-06",
+      "product_title": "Professional Octave 4 Singing Bowl Set 4-7 inch, Nepal Handmade",
+      "product_public_id": "4574885553",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": true,
+      "sort_order": 1
+    },
+    {
+      "source_ref": "rev-taylor-oct",
+      "author_name": "Taylor",
+      "rating": 5,
+      "comment": "great quality, few machining marks inside it but nothing that affects sound quality.",
+      "reviewed_at": "2026-10-04",
+      "product_title": "Handcrafted Ultabati Singing Bowl – Deep, Resonant Tones for Meditation, Sound Healing & Spiritual Wellness",
+      "product_public_id": "4520893199",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": true,
+      "sort_order": 2
+    },
+    {
+      "source_ref": "rev-kruschke",
+      "author_name": "Kruschke",
+      "rating": 5,
+      "comment": "Thank you very much for making the purchase of my first bowl so easy and sending me such a fantastic bowl. Before ordering they answered all my questions with kindness, patience and support, I received the bowl very quickly and smoothly. It was packed very well to protect it. And the bowl itself is high quality, looks and sounds amazing, I am very grateful 🙏✨🌸",
+      "reviewed_at": "2026-08-27",
+      "product_title": "Handcrafted Black Singing Bowl from Nepal | Meditation, Sound Healing & Chakra Balancing Bowl",
+      "product_public_id": "4437190428",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": true,
+      "sort_order": 3
+    },
+    {
+      "source_ref": "rev-amanda",
+      "author_name": "Amanda",
+      "rating": 5,
+      "comment": "great sound, long hz",
+      "reviewed_at": "2026-08-18",
+      "product_title": "Handcrafted Tibetan Singing Bowl with Yogi Carving | Sacred Mantra Sound Healing & Meditation Bowl",
+      "product_public_id": "4449279702",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 4
+    },
+    {
+      "source_ref": "rev-taylor-jul",
+      "author_name": "Taylor",
+      "rating": 5,
+      "comment": "great quality, very fast shipping A+",
+      "reviewed_at": "2026-07-19",
+      "product_title": "Handcrafted Ultabati Singing Bowl – Deep, Resonant Tones for Meditation, Sound Healing & Spiritual Wellness",
+      "product_public_id": "4520893199",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 5
+    },
+    {
+      "source_ref": "rev-lamont",
+      "author_name": "Lamont",
+      "rating": 5,
+      "comment": "Excellent packaging, singing, and sustain! And the bonus tingsha set topped everything off.",
+      "reviewed_at": "2026-07-10",
+      "product_title": "Seven Chakra Singing Bowl Set – Tuned CDEFGAB, Handmade Nepal Meditation Healing",
+      "product_public_id": "4491032171",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 6
+    },
+    {
+      "source_ref": "rev-karolina",
+      "author_name": "Karolina",
+      "rating": 5,
+      "comment": "Loving the product. The sound of the bell sounds incredible.",
+      "reviewed_at": "2026-06-20",
+      "product_title": "Tibetan Mantra Carving Tingsha from Nepal | Meditation, Yoga & Energy Cleansing Cymbals",
+      "product_public_id": "4437179736",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 7
+    },
+    {
+      "source_ref": "rev-alicia",
+      "author_name": "Alicia",
+      "rating": 5,
+      "comment": "my singing bowl arrived when my seller stated it would, the sound is amazing, i love it",
+      "reviewed_at": "2026-06-05",
+      "product_title": "Handcrafted Black Singing Bowl from Nepal | Meditation, Sound Healing & Chakra Balancing Bowl",
+      "product_public_id": "4437190428",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 8
+    },
+    {
+      "source_ref": "rev-kram",
+      "author_name": "KRAM",
+      "rating": 5,
+      "comment": "Beautiful sound and great quality. Highly recommended",
+      "reviewed_at": "2026-01-22",
+      "product_title": "Full Moon Singing Bowl from Nepal | Handcrafted Meditation & Sound Healing Bowl",
+      "product_public_id": "4437003611",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 9
+    },
+    {
+      "source_ref": "rev-rosario",
+      "author_name": "rosario",
+      "rating": 5,
+      "comment": "the bowl is excellent quality and the dealer is very professional. Highly recommended 😊",
+      "reviewed_at": "2025-11-10",
+      "product_title": "Handcrafted Black Singing Bowl from Nepal | Meditation, Sound Healing & Chakra Balancing Bowl",
+      "product_public_id": "4437190428",
+      "status": "approved",
+      "source": "etsy",
+      "is_featured": false,
+      "sort_order": 10
+    }
+  ],
+  "coupons": [
+    {
+      "code": "KRISAL10",
+      "type": "percent",
+      "value": 10,
+      "is_active": true
+    },
+    {
+      "code": "MINDFUL10",
+      "type": "percent",
+      "value": 10,
+      "is_active": true
+    },
+    {
+      "code": "FULLMOON10",
+      "type": "percent",
+      "value": 10,
+      "is_active": true
+    },
+    {
+      "code": "SAVE50",
+      "type": "fixed",
+      "value": 50,
+      "currency_base": "USD",
+      "is_active": true
+    }
+  ],
+  "shipping_zones": [
+    {
+      "name": "Worldwide",
+      "is_worldwide": true,
+      "countries": [],
+      "sort_order": 1,
+      "is_active": true,
+      "methods": [
+        {
+          "code": "standard",
+          "name": "Standard Worldwide Courier",
+          "delivery_time": "5–9 Business Days",
+          "price": 15,
+          "free_threshold": 100,
+          "sort_order": 1,
+          "is_active": true
+        },
+        {
+          "code": "express",
+          "name": "DHL Express Priority Air",
+          "delivery_time": "3–5 Business Days",
+          "price": 35,
+          "free_threshold": 500,
+          "sort_order": 2,
+          "is_active": true
+        }
+      ]
+    }
+  ]
+}

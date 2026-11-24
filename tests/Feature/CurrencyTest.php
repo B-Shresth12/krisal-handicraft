@@ -162,7 +162,7 @@ class CurrencyTest extends TestCase
 
         Livewire::test(StoreSettings::class)
             ->assertFormSet(['usd_to_npr_rate' => '135'])
-            ->fillForm(['usd_to_npr_rate' => 160])
+            ->fillForm(['brand_name' => 'Krisal Handicraft', 'usd_to_npr_rate' => 160])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -202,7 +202,7 @@ class CurrencyTest extends TestCase
         $this->assertEquals(135, (float) StoreSetting::current()->usd_to_npr_rate);
 
         Livewire::test(StoreSettings::class)
-            ->fillForm(['usd_to_npr_rate' => 200, 'rate_confirmation' => true])
+            ->fillForm(['brand_name' => 'Krisal Handicraft', 'usd_to_npr_rate' => 200, 'rate_confirmation' => true])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -225,7 +225,7 @@ class CurrencyTest extends TestCase
             ));
 
         Livewire::test(StoreSettings::class)
-            ->fillForm(['usd_to_npr_rate' => 140])
+            ->fillForm(['brand_name' => 'Krisal Handicraft', 'usd_to_npr_rate' => 140])
             ->call('save')
             ->assertHasNoFormErrors();
     }

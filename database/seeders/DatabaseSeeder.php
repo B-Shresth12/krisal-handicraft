@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(StoreSettingsSeeder::class);
         $this->call(CatalogSeeder::class);
+        $this->call(ContentSeeder::class);
         $this->call(AdminUserSeeder::class);
     }
 }
