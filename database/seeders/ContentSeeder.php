@@ -2,7 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Coupon;
+use App\Models\Product;
 use App\Models\ProductionPartner;
+use App\Models\Review;
+use App\Models\ShippingMethod;
+use App\Models\ShippingZone;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use Illuminate\Database\Seeder;
@@ -31,6 +36,9 @@ class ContentSeeder extends Seeder
             $this->seedSettings($data['store_settings']);
             $this->seedTeam($data['team_members'] ?? []);
             $this->seedPartners($data['production_partners'] ?? []);
+            $this->seedShippingZones($data['shipping_zones'] ?? []);
+            $this->seedCoupons($data['coupons'] ?? []);
+            $this->seedReviews($data['reviews'] ?? []);
         });
     }
 
@@ -110,6 +118,95 @@ class ContentSeeder extends Seeder
                     'description' => $row['description'] ?? null,
                     'sort_order' => $row['sort_order'] ?? 0,
                     'is_active' => $row['is_active'] ?? true,
+                ],
+            );
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function seedShippingZones(array $rows): void
+    {
+        foreach ($rows as $row) {
+            $zone = ShippingZone::updateOrCreate(
+                ['name' => $row['name']],
+                [
+                    'is_worldwide' => $row['is_worldwide'] ?? false,
+                    'countries' => $row['countries'] ?? [],
+                    'sort_order' => $row['sort_order'] ?? 0,
+                    'is_active' => $row['is_active'] ?? true,
+                ],
+            );
+
+            foreach ($row['methods'] ?? [] as $method) {
+                ShippingMethod::updateOrCreate(
+                    [
+                        'shipping_zone_id' => $zone->id,
+                        'code' => $method['code'],
+                    ],
+                    [
+                        'name' => $method['name'],
+                        'delivery_time' => $method['delivery_time'] ?? null,
+                        'price' => $method['price'],
+                        'price_npr' => $method['price_npr'] ?? null,
+                        'free_threshold' => $method['free_threshold'] ?? null,
+                        'free_threshold_npr' => $method['free_threshold_npr'] ?? null,
+                        'sort_order' => $method['sort_order'] ?? 0,
+                        'is_active' => $method['is_active'] ?? true,
+                    ],
+                );
+            }
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function seedCoupons(array $rows): void
+    {
+        foreach ($rows as $row) {
+            Coupon::updateOrCreate(
+                ['code' => strtoupper($row['code'])],
+                [
+                    'description' => $row['description'] ?? null,
+                    'type' => $row['type'],
+                    'value' => $row['value'],
+                    'value_npr' => $row['value_npr'] ?? null,
+                    'min_subtotal' => $row['min_subtotal'] ?? null,
+                    'min_subtotal_npr' => $row['min_subtotal_npr'] ?? null,
+                    'max_uses' => $row['max_uses'] ?? null,
+                    'max_uses_per_email' => $row['max_uses_per_email'] ?? null,
+                    'starts_at' => $row['starts_at'] ?? null,
+                    'expires_at' => $row['expires_at'] ?? null,
+                    'is_active' => $row['is_active'] ?? true,
+                ],
+            );
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function seedReviews(array $rows): void
+    {
+        foreach ($rows as $row) {
+            Review::updateOrCreate(
+                ['source_ref' => $row['source_ref']],
+                [
+                    'product_id' => Product::query()
+                        ->where('public_id', $row['product_public_id'] ?? null)
+                        ->value('id'),
+                    'product_title' => $row['product_title'] ?? null,
+                    'product_public_id' => $row['product_public_id'] ?? null,
+                    'author_name' => $row['author_name'],
+                    'rating' => $row['rating'],
+                    'comment' => $row['comment'] ?? null,
+                    'reviewed_at' => $row['reviewed_at'] ?? null,
+                    'status' => $row['status'] ?? 'pending',
+                    'source' => $row['source'] ?? null,
+                    'is_featured' => $row['is_featured'] ?? false,
+                    'sort_order' => $row['sort_order'] ?? 0,
                 ],
             );
         }

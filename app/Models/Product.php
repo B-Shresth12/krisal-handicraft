@@ -104,6 +104,11 @@ class Product extends Model
         return $this->hasMany(ProductSpecification::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     /**
      * NPR is an override; the effective amount is the override or the USD
      * amount converted at the configured rate.

@@ -1,0 +1,50 @@
+# Decisions
+
+One line per decision, in roughly the order they were made.
+
+## Scope and conventions
+
+- Roles/permissions are out of scope for this stage; every active staff user can access every resource.
+- No public API, storefront, React code, or auth tokens are built in this repository.
+- USD is the required source of truth for every amount; `<field>_npr` is an optional whole-rupee override.
+- Effective NPR is always the override when present, otherwise `CurrencyConverter::usdToNpr(usd)`; `135` is never hardcoded.
+- Migrations are additive and every `down()` reverses its `up()`; `migrate:fresh/refresh/reset` and `db:wipe` are never run.
+- `symfony/intl` is not installed, so the ISO 3166-1 alpha-2 list lives in `config/countries.php`.
+- Models use PHP attributes (`#[Fillable]`); resources keep `Schemas/` and `Tables/` classes per entity.
+- Brand name is required on the store settings form because it also feeds the panel brand.
+- `about_story_paragraphs` is stored as a flat JSON array of strings; the simple repeater flattens items on dehydrate.
+
+## Catalog and content
+
+- Product rating and review count stay stored values; approving or rejecting a review never recomputes them.
+- `ContentSeeder` copies bundled images into the `branding/` directory of the public disk and is idempotent via `updateOrCreate`.
+- Seeder order is `StoreSettingsSeeder`, `CatalogSeeder`, `ContentSeeder`, then `AdminUserSeeder` last.
+- Team members and production partners use drag reordering on `sort_order` with no visible sort field.
+
+## Shipping
+
+- A single active worldwide zone acts as the checkout fallback; the form validates that no second active worldwide zone exists.
+- The worldwide rule is attached to both `is_worldwide` and `is_active`, because either toggle can create a conflict.
+- Shipping methods are edited inside the zone form through a relationship repeater ordered by `sort_order`.
+- Shipping method codes are unique per zone (database unique index plus repeater `distinct()`).
+- Delivery estimates are free-text strings so courier wording stays exactly as the store advertises it.
+
+## Coupons
+
+- Coupon codes are stored uppercase and compared case-insensitively.
+- `percent` coupons use `value` as a 1-100 percentage and have no NPR field.
+- `fixed` coupons store USD in `value` plus an optional whole-rupee `value_npr` override.
+- Coupon columns were aligned to the shared vocabulary (`min_subtotal`, `max_uses`, `max_uses_per_email`) with a guarded additive migration rather than editing an already-applied migration.
+- `isCurrentlyValid()` checks only active/schedule/usage; the cart subtotal is checked separately with `meetsMinimum()`.
+- `discountFor()` returns a two-decimal string and never discounts more than the subtotal.
+- Validity badges use the states active, scheduled, expired, exhausted, and disabled.
+- `max_uses_per_email` is stored for the future API but is not enforced in the admin because there is no redemption log yet.
+
+## Reviews and newsletter
+
+- Review source is a `etsy|storefront` enum; source is nullable for imported legacy rows without a source.
+- Review table reordering applies to `sort_order` for the storefront's featured list; it is only meaningful for featured reviews.
+- Bulk and row Approve/Reject actions update only the review row, never the product rating or review count.
+- Newsletter source is a `home|footer|admin` enum.
+- Newsletter emails are always lowercased and trimmed by a model mutator so lookups are predictable.
+- Newsletter CSV export is a streamed download in the list page header, not a Filament Exporter.
