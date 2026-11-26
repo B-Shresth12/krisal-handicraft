@@ -150,6 +150,7 @@ Tables use deferred loading, so tests that assert table rows call
 
 ## Documentation
 
+- [`docs/KRISAL-HANDICRAFT-admin-panel-guide.docx`](docs/KRISAL-HANDICRAFT-admin-panel-guide.docx) — printable Word handbook for staff and maintainers
 - [`docs/currency.md`](docs/currency.md) — USD/NPR rules and the effective NPR
   override fallback
 - [`docs/decisions.md`](docs/decisions.md) — every implementation decision, one
