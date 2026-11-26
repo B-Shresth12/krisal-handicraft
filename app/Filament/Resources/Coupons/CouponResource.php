@@ -23,7 +23,7 @@ class CouponResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 30;
 
     protected static ?string $recordTitleAttribute = 'code';
 

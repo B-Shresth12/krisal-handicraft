@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\StockMovementReason;
+use App\Exceptions\InsufficientStockException;
+use App\Filament\Pages\Inventory;
+use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Services\OrderReferenceGenerator;
+use App\Services\StockService;
+use Database\Seeders\DemoOrdersSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class CommerceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $this->admin = User::factory()->create(['is_active' => true]);
+        $this->actingAs($this->admin);
+    }
+
+    public function test_order_reference_generator_is_sequential_and_per_year(): void
+    {
+        $generator = app(OrderReferenceGenerator::class);
+        $year = (int) now()->format('Y');
+
+        $this->assertSame('KRISAL-'.$year.'-00001', $generator->next());
+        $this->assertSame('KRISAL-'.$year.'-00002', $generator->next());
+        $this->assertSame('KRISAL-2024-00001', $generator->next(2024));
+        $this->assertSame('KRISAL-2024-00002', $generator->next(2024));
+        $this->assertSame('KRISAL-'.$year.'-00003', $generator->next());
+    }
+
+    public function test_stock_service_logs_movements_and_never_goes_negative(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 5]);
+        $service = app(StockService::class);
+
+        $movement = $service->decrement($product, 2);
+
+        $this->assertSame(3, $product->fresh()->stock_quantity);
+        $this->assertSame(-2, $movement->delta);
+        $this->assertSame(3, $movement->quantity_after);
+        $this->assertSame(StockMovementReason::Manual, $movement->reason);
+        $this->assertSame($this->admin->id, $movement->user_id);
+
+        $service->increment($product, 1);
+        $this->assertSame(4, $product->fresh()->stock_quantity);
+
+        $service->adjust($product, -1, StockMovementReason::Manual, 'Damaged in transit');
+        $this->assertSame(3, $product->fresh()->stock_quantity);
+        $this->assertSame('Damaged in transit', StockMovement::latest('id')->first()->note);
+
+        $movementCount = StockMovement::count();
+
+        try {
+            $service->decrement($product, 10);
+            $this->fail('Decrementing below zero should throw.');
+        } catch (InsufficientStockException) {
+            // Expected.
+        }
+
+        $this->assertSame(3, $product->fresh()->stock_quantity);
+        $this->assertSame($movementCount, StockMovement::count());
+    }
+
+    public function test_stock_service_uses_order_reasons(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 5]);
+        $order = Order::factory()->create();
+        $service = app(StockService::class);
+
+        $placed = $service->decrement($product, 2, $order);
+
+        $this->assertSame(StockMovementReason::OrderPlaced, $placed->reason);
+        $this->assertSame($order->id, $placed->order_id);
+        $this->assertSame(3, $product->fresh()->stock_quantity);
+
+        $cancelled = $service->increment($product, 2, $order);
+
+        $this->assertSame(StockMovementReason::OrderCancelled, $cancelled->reason);
+        $this->assertSame($order->id, $cancelled->order_id);
+        $this->assertSame(5, $product->fresh()->stock_quantity);
+    }
+
+    public function test_manual_inline_stock_edit_creates_a_movement(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 5]);
+
+        Livewire::test(ListProducts::class)
+            ->call('updateTableColumnState', 'stock_quantity', (string) $product->id, '8');
+
+        $this->assertSame(8, $product->fresh()->stock_quantity);
+
+        $movement = StockMovement::where('product_id', $product->id)->sole();
+
+        $this->assertSame(3, $movement->delta);
+        $this->assertSame(8, $movement->quantity_after);
+        $this->assertSame(StockMovementReason::Manual, $movement->reason);
+        $this->assertSame($this->admin->id, $movement->user_id);
+    }
+
+    public function test_stock_service_does_not_create_duplicate_observer_movements(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 5]);
+
+        app(StockService::class)->decrement($product, 2);
+
+        $this->assertSame(1, StockMovement::where('product_id', $product->id)->count());
+    }
+
+    public function test_cancelling_an_order_restocks_exactly_once(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 10]);
+        $order = Order::factory()->create(['status' => OrderStatus::Pending]);
+
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 2,
+        ]);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->callAction('cancelRestock');
+
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $this->assertSame(12, $product->fresh()->stock_quantity);
+
+        $movement = StockMovement::where('order_id', $order->id)->sole();
+
+        $this->assertSame(2, $movement->delta);
+        $this->assertSame(StockMovementReason::OrderCancelled, $movement->reason);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->assertActionHidden('cancelRestock');
+
+        $this->assertSame(12, $product->fresh()->stock_quantity);
+        $this->assertSame(1, StockMovement::where('order_id', $order->id)->count());
+    }
+
+    public function test_order_status_transitions_are_enforced(): void
+    {
+        $this->assertTrue(OrderStatus::Pending->canTransitionTo(OrderStatus::Processing));
+        $this->assertTrue(OrderStatus::Processing->canTransitionTo(OrderStatus::Shipped));
+        $this->assertFalse(OrderStatus::Delivered->canTransitionTo(OrderStatus::Pending));
+        $this->assertTrue(OrderStatus::Delivered->isFinal());
+
+        $order = Order::factory()->create(['status' => OrderStatus::Pending]);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->callAction('changeStatus', ['status' => OrderStatus::Processing->value]);
+
+        $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
+
+        // Delivered is not an allowed transition from processing.
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->callAction('changeStatus', ['status' => OrderStatus::Delivered->value]);
+
+        $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
+    }
+
+    public function test_marking_payment_paid_updates_the_order_and_creates_a_payment(): void
+    {
+        $order = Order::factory()->create([
+            'payment_status' => PaymentStatus::Pending,
+            'total_usd' => 100,
+            'total_npr' => 13500,
+        ]);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->callAction('markPaid');
+
+        $this->assertSame(PaymentStatus::Paid, $order->fresh()->payment_status);
+
+        $payment = Payment::where('order_id', $order->id)->sole();
+
+        $this->assertSame(PaymentStatus::Paid, $payment->status);
+        $this->assertSame('100.00', $payment->amount_usd);
+        $this->assertNotNull($payment->paid_at);
+    }
+
+    public function test_inventory_adjust_action_updates_stock_and_respects_zero(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 5]);
+
+        Livewire::test(Inventory::class)
+            ->callTableAction('adjustStock', $product, [
+                'mode' => 'add',
+                'quantity' => 3,
+                'note' => 'Delivery from workshop',
+            ]);
+
+        $this->assertSame(8, $product->fresh()->stock_quantity);
+        $this->assertSame(1, StockMovement::where('product_id', $product->id)->count());
+
+        Livewire::test(Inventory::class)
+            ->callTableAction('adjustStock', $product, [
+                'mode' => 'remove',
+                'quantity' => 20,
+            ]);
+
+        $this->assertSame(8, $product->fresh()->stock_quantity);
+        $this->assertSame(1, StockMovement::where('product_id', $product->id)->count());
+
+        Livewire::test(Inventory::class)
+            ->callTableAction('adjustStock', $product, [
+                'mode' => 'set',
+                'quantity' => 2,
+            ]);
+
+        $this->assertSame(2, $product->fresh()->stock_quantity);
+        $this->assertSame(-6, StockMovement::latest('id')->first()->delta);
+    }
+
+    public function test_customer_lifetime_spend_excludes_cancelled_orders(): void
+    {
+        $customer = Customer::factory()->create();
+
+        Order::factory()->create(['customer_id' => $customer->id, 'total_usd' => 100]);
+        Order::factory()->create(['customer_id' => $customer->id, 'total_usd' => 50]);
+        Order::factory()->cancelled()->create(['customer_id' => $customer->id, 'total_usd' => 40]);
+
+        $this->assertSame(150.0, $customer->lifetime_spend_usd);
+        $this->assertSame('150', (string) $customer->orders()->where('status', '!=', 'cancelled')->sum('total_usd'));
+    }
+
+    public function test_order_and_customer_pages_load_without_lazy_loading(): void
+    {
+        $order = Order::factory()->create();
+        OrderItem::factory()->create(['order_id' => $order->id]);
+        Payment::factory()->create(['order_id' => $order->id]);
+
+        $this->get('/admin/orders')->assertOk();
+        $this->get('/admin/orders/'.$order->id)->assertOk();
+        $this->get('/admin/customers')->assertOk();
+        $this->get('/admin/customers/'.$order->customer_id)->assertOk();
+        $this->get('/admin/inventory')->assertOk();
+    }
+
+    public function test_demo_orders_seeder_is_local_only(): void
+    {
+        $this->seed(DemoOrdersSeeder::class);
+
+        $this->assertSame(0, Customer::count());
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_order_factory_references_are_unique(): void
+    {
+        $references = Order::factory()->count(3)->create()->pluck('reference');
+
+        $this->assertCount(3, $references->unique());
+    }
+}

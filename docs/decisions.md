@@ -48,3 +48,22 @@ One line per decision, in roughly the order they were made.
 - Newsletter source is a `home|footer|admin` enum.
 - Newsletter emails are always lowercased and trimmed by a model mutator so lookups are predictable.
 - Newsletter CSV export is a streamed download in the list page header, not a Filament Exporter.
+
+## Customers and orders
+
+- Customers have no password; guest buyers become customer rows keyed by a lowercased email.
+- Order references come from a per-year `order_counters` row locked with `lockForUpdate` inside a transaction and formatted `KRISAL-YYYY-#####`.
+- Order amounts are immutable snapshots stored in both currencies alongside the exchange-rate snapshot; the admin never recalculates totals.
+- Status transitions are pending → processing/cancelled, processing → shipped/cancelled, shipped → delivered; delivered and cancelled are final.
+- The order resource has no create or edit page because orders are created by the future manual API, not by staff.
+- Marking a payment paid updates the latest payment row or creates one for the order total.
+- Cancel & restock locks the order, refuses any transition that is no longer allowed, and restores each item exactly once with an `order_cancelled` movement.
+- Customer lifetime spend is the sum of `total_usd` over non-cancelled orders, eager-loaded with `withSum` to avoid N+1 queries.
+- Payments store only non-sensitive gateway response payloads; no card number or CVV is ever stored.
+- `StockService` writes exactly one movement per call and suppresses the product observer to avoid duplicate rows.
+- Decrements below zero throw `InsufficientStockException` and leave both stock and the movements table untouched.
+- Manual inline stock edits in the product table are logged as `manual` movements by the product observer.
+- Inventory is a custom Filament page with an add/remove/set adjust action plus a reason note.
+- `RecentStockMovements` is a non-discovered table widget embedded in the inventory page and refreshed on adjustment.
+- The order navigation badge counts pending orders without caching.
+- `DemoOrdersSeeder` is local-only, guarded by `app()->environment('local')`, and never called by `DatabaseSeeder`.
