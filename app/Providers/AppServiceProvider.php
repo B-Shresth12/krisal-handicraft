@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Product;
 use App\Observers\ProductObserver;
 use App\Services\CurrencyConverter;
+use Filament\Pages\BasePage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,5 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Manual stock edits in the admin are logged as stock movements.
         Product::observe(ProductObserver::class);
+
+        // Long resource forms keep their save/cancel actions visible while
+        // scrolling. Individual pages may still opt out by redeclaring it.
+        BasePage::$formActionsAreSticky = true;
     }
 }

@@ -109,6 +109,11 @@ class Product extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     /**
      * NPR is an override; the effective amount is the override or the USD
      * amount converted at the configured rate.

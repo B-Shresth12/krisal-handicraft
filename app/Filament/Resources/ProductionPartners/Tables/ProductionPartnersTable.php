@@ -2,7 +2,11 @@
 
 namespace App\Filament\Resources\ProductionPartners\Tables;
 
+use App\Filament\Resources\ProductionPartners\ProductionPartnerResource;
+use App\Filament\Support\TableDefaults;
+use App\Models\ProductionPartner;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -16,45 +20,52 @@ class ProductionPartnersTable
 {
     public static function configure(Table $table): Table
     {
-        return $table
-            ->columns([
-                ImageColumn::make('logo')
-                    ->label('')
-                    ->disk('public')
-                    ->imageSize(44)
-                    ->square()
-                    ->checkFileExistence(false),
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('medium'),
-                TextColumn::make('location')
-                    ->searchable()
-                    ->sortable(),
-                ToggleColumn::make('is_active')
-                    ->label('Active'),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-            ])
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
-            ->filters([
-                TernaryFilter::make('is_active')
-                    ->label('Status')
-                    ->placeholder('All')
-                    ->trueLabel('Active')
-                    ->falseLabel('Inactive'),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+        return TableDefaults::apply(
+            $table
+                ->columns([
+                    ImageColumn::make('logo')
+                        ->label('')
+                        ->disk('public')
+                        ->imageSize(44)
+                        ->square()
+                        ->checkFileExistence(false),
+                    TextColumn::make('name')
+                        ->searchable()
+                        ->sortable()
+                        ->weight('medium'),
+                    TextColumn::make('location')
+                        ->searchable()
+                        ->sortable(),
+                    ToggleColumn::make('is_active')
+                        ->label('Active'),
+                    TextColumn::make('updated_at')
+                        ->dateTime()
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: true),
+                ])
+                ->defaultSort('sort_order')
+                ->reorderable('sort_order')
+                ->filters([
+                    TernaryFilter::make('is_active')
+                        ->label('Status')
+                        ->placeholder('All')
+                        ->trueLabel('Active')
+                        ->falseLabel('Inactive'),
+                ])
+                ->recordUrl(fn (ProductionPartner $record): string => ProductionPartnerResource::getUrl('edit', ['record' => $record]))
+                ->recordActions([
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ])
+                ->toolbarActions([
+                    BulkActionGroup::make([
+                        DeleteBulkAction::make(),
+                    ]),
                 ]),
-            ]);
+            'Search production partners…',
+            'No production partners yet',
+            'Document the workshops that make the catalog.',
+            [CreateAction::make()],
+        );
     }
 }

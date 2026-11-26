@@ -175,16 +175,19 @@ class ProductAdminTest extends TestCase
 
         Livewire::test(ListProducts::class)
             ->filterTable('stock_status', 'in_stock')
+            ->loadTable()
             ->assertCanSeeTableRecords([$in])
             ->assertCanNotSeeTableRecords([$out, $low]);
 
         Livewire::test(ListProducts::class)
             ->filterTable('stock_status', 'low_stock')
+            ->loadTable()
             ->assertCanSeeTableRecords([$low])
             ->assertCanNotSeeTableRecords([$out, $in]);
 
         Livewire::test(ListProducts::class)
             ->filterTable('stock_status', 'out_of_stock')
+            ->loadTable()
             ->assertCanSeeTableRecords([$out])
             ->assertCanNotSeeTableRecords([$low, $in]);
     }

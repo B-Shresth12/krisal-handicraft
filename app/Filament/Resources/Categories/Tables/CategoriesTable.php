@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Categories\Tables;
 
+use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Support\TableDefaults;
 use App\Models\Category;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
@@ -14,38 +17,47 @@ class CategoriesTable
 {
     public static function configure(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('slug')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('products_count')
-                    ->counts('products')
-                    ->label('Products'),
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-            ])
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
-            ->filters([
-                TernaryFilter::make('is_active')
-                    ->label('Status')
-                    ->placeholder('All')
-                    ->trueLabel('Active')
-                    ->falseLabel('Inactive'),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make()
-                    ->disabled(fn (Category $record): bool => $record->products()->exists()),
-            ]);
+        return TableDefaults::apply(
+            $table
+                ->columns([
+                    TextColumn::make('name')
+                        ->searchable()
+                        ->sortable()
+                        ->weight('medium'),
+                    TextColumn::make('slug')
+                        ->searchable()
+                        ->toggleable(isToggledHiddenByDefault: true),
+                    TextColumn::make('products_count')
+                        ->counts('products')
+                        ->label('Products')
+                        ->badge(),
+                    IconColumn::make('is_active')
+                        ->label('Active')
+                        ->boolean(),
+                    TextColumn::make('created_at')
+                        ->dateTime()
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: true),
+                ])
+                ->defaultSort('sort_order')
+                ->reorderable('sort_order')
+                ->filters([
+                    TernaryFilter::make('is_active')
+                        ->label('Status')
+                        ->placeholder('All')
+                        ->trueLabel('Active')
+                        ->falseLabel('Inactive'),
+                ])
+                ->recordUrl(fn (Category $record): string => CategoryResource::getUrl('edit', ['record' => $record]))
+                ->recordActions([
+                    EditAction::make(),
+                    DeleteAction::make()
+                        ->disabled(fn (Category $record): bool => $record->products()->exists()),
+                ]),
+            'Search categories…',
+            'No categories yet',
+            'Create a category to organise the catalog.',
+            [CreateAction::make()],
+        );
     }
 }

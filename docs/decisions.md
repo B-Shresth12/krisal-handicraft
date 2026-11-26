@@ -67,3 +67,15 @@ One line per decision, in roughly the order they were made.
 - `RecentStockMovements` is a non-discovered table widget embedded in the inventory page and refreshed on adjustment.
 - The order navigation badge counts pending orders without caching.
 - `DemoOrdersSeeder` is local-only, guarded by `app()->environment('local')`, and never called by `DatabaseSeeder`.
+
+## Dashboard and panel polish
+
+- Dashboard revenue means the sum of `total_usd`/`total_npr` over orders whose status is not `cancelled`.
+- The 30-day revenue chart groups by `DATE(placed_at)` so the SQL works on both MySQL and the SQLite test database.
+- Best-selling products are the top five products by summed `order_items.quantity`, excluding items whose order is cancelled.
+- Recent orders and best-selling products use `TableWidget` with `paginated(false)` and explicit eager loads / `withSum` aggregation.
+- Navigation groups are ordered Catalog, Sales, Inventory, Content, Administration via `Panel::navigationGroups()` with Heroicon group icons.
+- The panel brand logo is read straight from `StoreSetting::query()->value('logo_path')` so rendering never creates a settings row.
+- Sticky form actions are enabled globally with `BasePage::$formActionsAreSticky = true` in `AppServiceProvider::boot()`; Filament traits cannot redeclare the parent property per page.
+- Table polish is centralised in `App\Filament\Support\TableDefaults::apply()`: deferred loading, 10/25/50 pagination (25 default), search placeholder, collapsible filters above content, striped rows and an empty state with a create action.
+- Tests that assert table rows call Livewire's `loadTable()` because `deferLoading()` keeps rows out of the initial render.

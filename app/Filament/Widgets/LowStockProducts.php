@@ -12,7 +12,7 @@ use Filament\Widgets\TableWidget;
 
 class LowStockProducts extends TableWidget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 4;
 
     protected int|string|array $columnSpan = 'full';
 
