@@ -70,4 +70,19 @@ enum OrderStatus: string implements HasColor, HasLabel
     {
         return $this->allowedTransitions() === [];
     }
+
+    /**
+     * The customer-facing status line shown by the storefront. The pending
+     * wording is fixed by the frontend contract.
+     */
+    public function statusLabel(): string
+    {
+        return match ($this) {
+            self::Pending => 'Order Placed — Hand-Packed in Kathmandu Atelier',
+            self::Processing => 'Preparing Your Order in Kathmandu',
+            self::Shipped => 'Shipped — On Its Way to You',
+            self::Delivered => 'Delivered — Enjoy Your Practice',
+            self::Cancelled => 'Order Cancelled',
+        };
+    }
 }

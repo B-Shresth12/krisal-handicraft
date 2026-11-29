@@ -17,11 +17,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'reference',
+    'idempotency_key',
     'customer_id',
     'coupon_id',
     'coupon_code',
     'shipping_method_id',
     'shipping_method_name',
+    'shipping_method_snapshot',
     'status',
     'payment_status',
     'payment_provider',
@@ -72,6 +74,7 @@ class Order extends Model
             'total_npr' => 'decimal:2',
             'shipping_address' => 'array',
             'billing_address' => 'array',
+            'shipping_method_snapshot' => 'array',
             'placed_at' => 'datetime',
         ];
     }

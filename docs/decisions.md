@@ -79,3 +79,18 @@ One line per decision, in roughly the order they were made.
 - Sticky form actions are enabled globally with `BasePage::$formActionsAreSticky = true` in `AppServiceProvider::boot()`; Filament traits cannot redeclare the parent property per page.
 - Table polish is centralised in `App\Filament\Support\TableDefaults::apply()`: deferred loading, 10/25/50 pagination (25 default), search placeholder, collapsible filters above content, striped rows and an empty state with a create action.
 - Tests that assert table rows call Livewire's `loadTable()` because `deferLoading()` keeps rows out of the initial render.
+
+## Public storefront API (/api/v1)
+
+- Routes live in `routes/api.php` with `apiPrefix: 'api/v1'`; the admin panel and the API share the app but not the middleware.
+- One envelope helper (`App\Support\ApiResponse`) appends `"source": "LARAVEL_API"` to every success body; errors use the same helper so the contract cannot drift.
+- `App\Support\ApiErrorRenderer` is the only exception renderer for `/api/*`; it maps validation to 422, model/route misses to 404, HTTP exceptions to their status (429 message fixed), and everything else to a generic 500 with no trace or SQL, even in local.
+- CORS is published as `config/cors.php`: paths `api/*`, GET/POST/OPTIONS, origins from `FRONTEND_URLS`, headers include `Idempotency-Key`, credentials disabled. `php-cors` lowercases the header names in the response, which is valid HTTP.
+- Named limiters: `api` 120/min (attached to every route through `throttleApi('api')`), `checkout` 10/min, `newsletter` 5/min, `order-lookup` 20/min, all keyed by IP.
+- Catalog filtering/sorting/related logic lives in `App\Services\ProductCatalogService`; controllers only translate HTTP to service calls.
+- `limit` defaults to 100 on `/products` and to 4 on the subset endpoints; it is clamped to 1-100 rather than validated, because the frontend treats it as a preference.
+- `ids` filtering preserves the requested order in PHP after a single query, and the response `total` is the number of matches before `limit`.
+- A single `App\Http\Resources\Api\ProductResource` is used everywhere; it sets `$wrap = null` so the storefront receives the object directly.
+- Empty `specifications` are cast to `(object) []` so the JSON is `{}`, never `[]`.
+- Image URLs come from `Storage::disk('public')->url()`, which is built on `APP_URL` by `config/filesystems.php`.
+- `orders` gained a nullable unique `idempotency_key` (100 chars) and a `shipping_method_snapshot` JSON column so a retried checkout and an old receipt stay correct; the migration is additive with a real `down()`.
