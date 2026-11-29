@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Auth\AuthenticationException;
+use App\Exceptions\ApiConflictException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,14 @@ final class ApiErrorRenderer
                 422,
                 ['errors' => $exception->errors()],
             );
+        }
+
+        if ($exception instanceof ApiConflictException) {
+            return ApiResponse::envelope([
+                'message' => $exception->getMessage(),
+                'code' => $exception->code,
+                'issues' => $exception->issues,
+            ], 409);
         }
 
         if ($exception instanceof AuthenticationException) {

@@ -22,6 +22,16 @@ class ProductResource extends JsonResource
     public static $wrap = null;
 
     /**
+     * Shape a product outside an HTTP response (services and order receipts).
+     *
+     * @return array<string, mixed>
+     */
+    public static function present(Product $product): array
+    {
+        return (new self($product))->toArray(Request::create('/'));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
