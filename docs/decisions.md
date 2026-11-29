@@ -94,3 +94,17 @@ One line per decision, in roughly the order they were made.
 - Empty `specifications` are cast to `(object) []` so the JSON is `{}`, never `[]`.
 - Image URLs come from `Storage::disk('public')->url()`, which is built on `APP_URL` by `config/filesystems.php`.
 - `orders` gained a nullable unique `idempotency_key` (100 chars) and a `shipping_method_snapshot` JSON column so a retried checkout and an old receipt stay correct; the migration is additive with a real `down()`.
+
+## Storefront content, shipping and newsletter
+
+- The category list always starts with the pseudo-category `{id: "all", name: "All Offerings", slug: "all"}`; `/categories/all` returns the same object instead of a 404.
+- A category `description` is omitted when blank, as the contract allows; collection `description` is always present and `""` when blank.
+- Collection `itemCount` is a `withCount` of active products (soft-deleted products excluded by the relation scope); the fallback image is a correlated subquery over the collection's first active product image, so listing collections stays two queries.
+- Reviews are approved-only, ordered by `sort_order`, `limit` defaults to 100 and is clamped to 1-100; `date` uses `d M, Y` and `productTitle` falls back to the linked product name.
+- Shipping zones are loaded in PHP (there are few) instead of JSON SQL, so `whereJsonContains` portability is not a concern. Country names match `config/countries.php` case-insensitively; unknown names are a 422 on `country`.
+- Shipping method objects omit `freeThreshold` / `freeThresholdNpr` when the method has no threshold; all other keys are always present.
+- The worldwide zone is the bootstrap shipping list; country-specific zones are only exposed through `/shipping/methods`.
+- Payment options live in `App\Enums\PaymentMethod` (`cod|fonepay|card`) with `provider()` mapping `card` to `stripe`; the checkout will reuse it.
+- `/bootstrap` is cached for 60 seconds under `api.bootstrap.{version}.{country}`; `StorefrontCacheObserver` bumps `api.bootstrap.version` on saved/deleted of StoreSetting, TeamMember, ProductionPartner, ShippingZone and ShippingMethod.
+- The visitor country comes from `CF-IPCountry` only: upper-cased, must be a 2-letter code present in `config/countries.php`; `XX`, blank and anything else is `null`. No third-party lookup.
+- Newsletter subscribe is idempotent: 201 when the row is created, 200 when it already exists (including re-subscribing an unsubscribed address), same body both times.

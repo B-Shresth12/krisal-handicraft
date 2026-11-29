@@ -3,7 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Product;
+use App\Models\ProductionPartner;
+use App\Models\ShippingMethod;
+use App\Models\ShippingZone;
+use App\Models\StoreSetting;
+use App\Models\TeamMember;
 use App\Observers\ProductObserver;
+use App\Observers\StorefrontCacheObserver;
 use App\Services\CurrencyConverter;
 use Filament\Pages\BasePage;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,6 +40,18 @@ class AppServiceProvider extends ServiceProvider
 
         // Manual stock edits in the admin are logged as stock movements.
         Product::observe(ProductObserver::class);
+
+        // The cached /bootstrap body follows changes to storefront content
+        // and shipping configuration.
+        foreach ([
+            StoreSetting::class,
+            TeamMember::class,
+            ProductionPartner::class,
+            ShippingZone::class,
+            ShippingMethod::class,
+        ] as $model) {
+            $model::observe(StorefrontCacheObserver::class);
+        }
 
         // Long resource forms keep their save/cancel actions visible while
         // scrolling. Individual pages may still opt out by redeclaring it.

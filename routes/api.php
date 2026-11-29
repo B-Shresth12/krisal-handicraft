@@ -1,6 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\BootstrapController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CollectionController;
+use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\ShippingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,9 +20,24 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('/bootstrap', BootstrapController::class);
+
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/featured', [ProductController::class, 'featured']);
 Route::get('/products/bestsellers', [ProductController::class, 'bestsellers']);
 Route::get('/products/new-arrivals', [ProductController::class, 'newArrivals']);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/products/{idOrSlug}/related', [ProductController::class, 'related']);
+
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{slug}', [CategoryController::class, 'show']);
+
+Route::get('/collections', [CollectionController::class, 'index']);
+Route::get('/collections/{slug}', [CollectionController::class, 'show']);
+
+Route::get('/reviews', [ReviewController::class, 'index']);
+
+Route::get('/shipping/methods', [ShippingController::class, 'methods']);
+
+Route::post('/newsletter/subscribe', [NewsletterController::class, 'store'])
+    ->middleware('throttle:newsletter');
