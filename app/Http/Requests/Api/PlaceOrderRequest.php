@@ -38,7 +38,8 @@ class PlaceOrderRequest extends FormRequest
         return [
             'idempotencyKey' => ['nullable', 'string', 'max:100'],
 
-            'items' => ['required', 'array', 'min:1', 'max:50'],
+            // Empty or absent: the requester's server cart is used instead.
+            'items' => ['nullable', 'array', 'max:50'],
             'items.*.productId' => ['required', 'string', 'max:100'],
             'items.*.color' => ['nullable', 'string', 'max:150'],
             'items.*.size' => ['nullable', 'string', 'max:150'],

@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ApiConflictException;
+use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
@@ -36,8 +37,13 @@ class PlaceOrderService
      * @param  array<string, mixed>  $data
      * @return array{order: Order, created: bool}
      */
-    public function place(array $data, ?string $idempotencyKey = null, ?string $ip = null): array
-    {
+    public function place(
+        array $data,
+        ?string $idempotencyKey = null,
+        ?string $ip = null,
+        ?Customer $customer = null,
+        ?Cart $cart = null,
+    ): array {
         $idempotencyKey = filled($idempotencyKey) ? $idempotencyKey : null;
 
         if ($idempotencyKey !== null) {
@@ -50,7 +56,7 @@ class PlaceOrderService
 
         try {
             $order = DB::transaction(
-                fn (): Order => $this->create($data, $idempotencyKey, $ip),
+                fn (): Order => $this->create($data, $idempotencyKey, $ip, $customer, $cart),
                 3,
             );
         } catch (QueryException $exception) {
@@ -72,7 +78,7 @@ class PlaceOrderService
     /**
      * @param  array<string, mixed>  $data
      */
-    private function create(array $data, ?string $idempotencyKey, ?string $ip): Order
+    private function create(array $data, ?string $idempotencyKey, ?string $ip, ?Customer $owner, ?Cart $cart): Order
     {
         $lines = $this->lines($data['items']);
 
@@ -133,7 +139,8 @@ class PlaceOrderService
                 : OrderPricingService::DEFAULT_DELIVERY_METHOD,
         );
 
-        $customer = $this->upsertCustomer($data['shippingAddress'], $iso);
+        // A signed-in shopper owns the order; guests are matched by email.
+        $customer = $owner ?? $this->upsertCustomer($data['shippingAddress'], $iso);
 
         $shippingAddress = $this->shippingAddress($data['shippingAddress']);
         $billingAddress = $this->billingAddress($data, $shippingAddress);
@@ -202,6 +209,12 @@ class PlaceOrderService
 
         if ($coupon !== null) {
             $coupon->increment('used_count');
+        }
+
+        // Cleared in the same transaction, so a failed checkout keeps the cart.
+        if ($cart !== null) {
+            $cart->items()->delete();
+            $cart->forceFill(['coupon_code' => null])->save();
         }
 
         return $order;

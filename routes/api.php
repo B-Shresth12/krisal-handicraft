@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ShippingController;
+use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -76,4 +77,29 @@ Route::middleware('auth:customer')->group(function (): void {
     Route::patch('/me/addresses/{id}', [AddressController::class, 'update']);
     Route::delete('/me/addresses/{id}', [AddressController::class, 'destroy']);
     Route::post('/me/addresses/{id}/default', [AddressController::class, 'makeDefault']);
+});
+
+/*
+| Server cart and wishlist: Bearer customer when present, else X-Guest-Token.
+*/
+Route::middleware('throttle:cart')->group(function (): void {
+    Route::get('/cart', [CartController::class, 'show']);
+    Route::delete('/cart', [CartController::class, 'clear']);
+    Route::post('/cart/items', [CartController::class, 'addItem']);
+    Route::patch('/cart/items', [CartController::class, 'updateItem']);
+    Route::delete('/cart/items', [CartController::class, 'removeItem']);
+    Route::put('/cart/coupon', [CartController::class, 'applyCoupon']);
+    Route::delete('/cart/coupon', [CartController::class, 'removeCoupon']);
+    Route::put('/cart/shipping', [CartController::class, 'shipping']);
+    Route::post('/cart/import', [CartController::class, 'import']);
+    Route::post('/cart/merge', [CartController::class, 'merge'])->middleware('auth:customer');
+});
+
+Route::middleware('throttle:wishlist')->group(function (): void {
+    Route::get('/wishlist', [WishlistController::class, 'show']);
+    Route::delete('/wishlist', [WishlistController::class, 'clear']);
+    Route::post('/wishlist/items', [WishlistController::class, 'add']);
+    Route::delete('/wishlist/items/{productId}', [WishlistController::class, 'remove']);
+    Route::post('/wishlist/sync', [WishlistController::class, 'sync']);
+    Route::post('/wishlist/merge', [WishlistController::class, 'merge'])->middleware('auth:customer');
 });

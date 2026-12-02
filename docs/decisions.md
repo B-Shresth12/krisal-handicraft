@@ -134,3 +134,16 @@ One line per decision, in roughly the order they were made.
 - `customer.country` is the stored ISO-2 code (`""` when null); profile/register accept a name or code. Address `country` is stored as typed (like checkout addresses).
 - Address limit (10) is a 422 on `address`. Deleting the default promotes the oldest remaining address. `findOrFail` on the customer's relation makes other customers' ids a plain 404.
 - `forgot-password` and `email/verify` validate their single field inline with `$request->validate()` rather than a dedicated Form Request.
+
+## Server cart and wishlist (Part 2, Stage B)
+
+- `App\Support\Requester` resolves the owner: a valid Bearer customer wins, else `X-Guest-Token` (UUID v4, case-insensitive, stored lower-case). An invalid Bearer token is treated as absent (falls back to the guest token). A malformed guest token is a 422 on `X-Guest-Token`; none at all is 422 `guest_token_required`.
+- Carts store product/option/quantity only and are priced on every response by `OrderPricingService::quote()`, so the cart body is the quote body plus `itemCount` (sum of quantities) and `deliveryMethod` (the stored code).
+- Add: quantities add up, capped at 99; option problems are 422 on `color`/`size`; stock is checked on the resulting quantity (409 `insufficient_stock`/`out_of_stock`, message from the issue). PATCH re-checks stock only when the quantity grows. Unknown `lineId` is 404 "Cart item not found.".
+- Import and merge skip stock/option checks (they cap at 99); problems surface in `issues` like the quote.
+- `PUT /cart/coupon` validates against the current cart via the quote; the stored code is the canonical coupon code. `PUT /cart/shipping` checks the method exists in the zone for `country` (worldwide when absent).
+- `last_activity_at` is touched on every cart access; `carts:prune` (daily) deletes guest carts idle > 30 days (falling back to `updated_at` when `last_activity_at` is null). Customer carts are never pruned.
+- Wishlist order is insertion order (`id`); inserts use `insertOrIgnore` so concurrent duplicate adds are harmless. `ids` and `count` only include active products.
+- `POST /orders`: when `items` is empty/absent, the requester's cart supplies items, coupon (unless `couponCode` is present in the body) and delivery method (unless sent). The cart is cleared in the order transaction only when it was used. With a Bearer token the order's `customer_id` is the signed-in customer and the email-matched guest upsert is skipped; guest lookup (`GET /orders/{ref}?email=`) then matches the account email.
+- `ApiErrorRenderer` now lets `HttpResponseException` through, so services can throw contract-specific bodies (e.g. 404 "Product not found.") instead of being turned into a 500.
+- Feature tests that send several Bearer/guest requests use `FreshAuthPerRequest` because the test app keeps the resolved guard user between requests.

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Exceptions\ApiConflictException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,11 @@ final class ApiErrorRenderer
     public static function render(Throwable $exception, Request $request): ?JsonResponse
     {
         if (! $request->is('api/*')) {
+            return null;
+        }
+
+        // A ready-made response (thrown by services for contract-specific bodies).
+        if ($exception instanceof HttpResponseException) {
             return null;
         }
 

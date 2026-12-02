@@ -244,7 +244,7 @@ class OrderPricingService
     /**
      * @return array<int, array{code: string, message: string}>
      */
-    private function optionIssues(Product $product, string $color, string $size): array
+    public function optionIssues(Product $product, string $color, string $size): array
     {
         $issues = [];
 
@@ -274,7 +274,7 @@ class OrderPricingService
     /**
      * @return array{code: string, message: string, available: int}|null
      */
-    private function stockIssue(Product $product, int $quantity): ?array
+    public function stockIssue(Product $product, int $quantity): ?array
     {
         $available = (int) $product->stock_quantity;
 
