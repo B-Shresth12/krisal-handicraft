@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 
 /**
- * Read-only catalog queries for the public storefront API. Keeping the
- * filtering and ordering here keeps the controller thin and makes the rules
- * easy to unit test.
+ * Read-only catalog queries for the public storefront API. Every list is one
+ * SQL query for the products plus a fixed set of six constrained eager loads
+ * (see docs/performance.md), so the query count never grows with the rows.
  */
 class ProductCatalogService
 {
@@ -18,64 +18,82 @@ class ProductCatalogService
 
     public const MAX_LIMIT = 100;
 
+    public const DEFAULT_PER_PAGE = 20;
+
     /**
-     * The relations the ProductResource needs. Loading them here means list
-     * endpoints never trigger a lazy load (preventLazyLoading is enabled).
+     * The relations the ProductResource needs, selecting only the columns it
+     * reads. Loading them here means list endpoints never trigger a lazy load.
      */
     public function withApiRelations(Builder|Relation $query): Builder|Relation
     {
         return $query->with([
-            'category',
-            'images' => fn ($images) => $images->orderBy('sort_order')->orderBy('id'),
-            'colors' => fn ($colors) => $colors->orderBy('sort_order')->orderBy('id'),
-            'sizes' => fn ($sizes) => $sizes->orderBy('sort_order')->orderBy('id'),
-            'specifications' => fn ($specs) => $specs->orderBy('sort_order')->orderBy('id'),
+            'category:id,slug,name',
+            'images' => fn ($images) => $images->select(['id', 'product_id', 'path', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
+            'colors' => fn ($colors) => $colors->select(['id', 'product_id', 'name', 'hex', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
+            'sizes' => fn ($sizes) => $sizes->select(['id', 'product_id', 'label', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
+            'specifications' => fn ($specs) => $specs->select(['id', 'product_id', 'label', 'value', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
             'collections' => fn ($collections) => $collections
+                ->select(['collections.id', 'collections.slug'])
                 ->where('is_active', true)
                 ->orderBy('sort_order')
-                ->orderBy('id'),
+                ->orderBy('collections.id'),
         ]);
     }
 
     public function baseQuery(): Builder
     {
-        return $this->withApiRelations(
-            Product::query()->where('is_active', true),
-        );
+        return $this->withApiRelations($this->activeQuery());
     }
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return array{products: Collection<int, Product>, total: int}
+     * @return array{products: Collection<int, Product>, total: int, meta: array<string, int>|null}
      */
     public function search(array $filters): array
     {
-        $query = $this->baseQuery();
+        $query = $this->activeQuery();
         $this->applyFilters($query, $filters);
 
         $total = (clone $query)->count();
-        $limit = $this->limit($filters['limit'] ?? null);
         $ids = $this->parseIds($filters['ids'] ?? null);
+        [$offset, $take, $meta] = $this->window($filters, $total);
+
+        $this->withApiRelations($query);
 
         if ($ids !== []) {
+            // At most the requested ids match, so ordering them in PHP is cheap.
             $positions = array_flip($ids);
 
             $products = $query->get()
                 ->sortBy(fn (Product $product): int => $positions[$product->public_id] ?? PHP_INT_MAX)
-                ->take($limit)
+                ->slice($offset, $take)
                 ->values();
         } else {
             $this->applySort($query, $filters['sort'] ?? null);
 
-            $products = $query->limit($limit)->get();
+            $products = $take > 0 ? $query->offset($offset)->limit($take)->get() : new \Illuminate\Database\Eloquent\Collection;
         }
 
-        return ['products' => $products, 'total' => $total];
+        return ['products' => $products, 'total' => $total, 'meta' => $meta];
     }
 
     public function find(string $idOrSlug): ?Product
     {
         return $this->baseQuery()
+            ->where(fn (Builder $query) => $query
+                ->where('public_id', $idOrSlug)
+                ->orWhere('slug', $idOrSlug))
+            ->first();
+    }
+
+    /**
+     * An active product's identity columns only (no relations), for endpoints
+     * that need the product to exist but not to render it.
+     */
+    public function findLight(string $idOrSlug): ?Product
+    {
+        return $this->activeQuery()
+            ->select(['id', 'public_id', 'category_id', 'name'])
             ->where(fn (Builder $query) => $query
                 ->where('public_id', $idOrSlug)
                 ->orWhere('slug', $idOrSlug))
@@ -91,17 +109,13 @@ class ProductCatalogService
     }
 
     /**
+     * Flagged products in natural order; all products when none is flagged.
+     *
      * @return Collection<int, Product>
      */
     public function bestsellers(int $limit): Collection
     {
-        $products = $this->naturalOrder(
-            $this->baseQuery()->where('is_bestseller', true),
-        )->limit($limit)->get();
-
-        return $products->isNotEmpty()
-            ? $products
-            : $this->featured($limit);
+        return $this->flagged('is_bestseller', $limit);
     }
 
     /**
@@ -109,37 +123,48 @@ class ProductCatalogService
      */
     public function newArrivals(int $limit): Collection
     {
-        $products = $this->naturalOrder(
-            $this->baseQuery()->where('is_new_arrival', true),
-        )->limit($limit)->get();
-
-        return $products->isNotEmpty()
-            ? $products
-            : $this->featured($limit);
+        return $this->flagged('is_new_arrival', $limit);
     }
 
     /**
+     * Same category first, then any other product, never the product itself;
+     * one UNION ALL query of two index-ordered, limited halves.
+     *
      * @return Collection<int, Product>
      */
     public function related(Product $product, int $limit): Collection
     {
-        $related = $this->naturalOrder(
-            $this->baseQuery()
-                ->where('category_id', $product->category_id)
-                ->whereKeyNot($product->getKey()),
-        )->limit($limit)->get();
+        $half = fn (Builder $query, int $rank): Builder => $query
+            ->select('products.*')
+            ->selectRaw("{$rank} as related_rank")
+            ->whereKeyNot($product->getKey())
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit($limit);
 
-        if ($related->count() >= $limit) {
-            return $related;
-        }
+        $categoryId = $product->category_id;
 
-        $fill = $this->naturalOrder(
-            $this->baseQuery()
-                ->whereKeyNot($product->getKey())
-                ->whereNotIn('id', $related->pluck('id')),
-        )->limit($limit - $related->count())->get();
+        $same = $this->activeQuery()->when(
+            $categoryId === null,
+            fn (Builder $query) => $query->whereRaw('1 = 0'),
+            fn (Builder $query) => $query->where('category_id', $categoryId),
+        );
 
-        return $related->concat($fill)->values();
+        $others = $this->activeQuery()->when(
+            $categoryId !== null,
+            fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
+                ->where('category_id', '!=', $categoryId)
+                ->orWhereNull('category_id')),
+        );
+
+        return $this->withApiRelations(
+            Product::query()->fromSub($half($same, 0)->unionAll($half($others, 1)->toBase()), 'products'),
+        )
+            ->orderBy('related_rank')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
     }
 
     public function limit(mixed $value, int $default = self::DEFAULT_LIMIT): int
@@ -149,6 +174,65 @@ class ProductCatalogService
         }
 
         return max(1, min(self::MAX_LIMIT, (int) $value));
+    }
+
+    private function activeQuery(): Builder
+    {
+        return Product::query()->where('products.is_active', true);
+    }
+
+    /**
+     * Ordering by the flag first lets one indexed query answer both cases:
+     * if the first row is flagged, every flagged row precedes the rest.
+     *
+     * @return Collection<int, Product>
+     */
+    private function flagged(string $flag, int $limit): Collection
+    {
+        $products = $this->baseQuery()
+            ->orderByDesc($flag)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        if ($products->isNotEmpty() && $products->first()->{$flag}) {
+            return $products->filter(fn (Product $product): bool => (bool) $product->{$flag})->values();
+        }
+
+        return $products;
+    }
+
+    /**
+     * Offset, row count and optional pagination meta. With page/perPage the
+     * response is paginated; otherwise `limit` (1-100) applies, and without
+     * either the list is capped by shop.max_products_per_request.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{0: int, 1: int, 2: array<string, int>|null}
+     */
+    private function window(array $filters, int $total): array
+    {
+        $page = $filters['page'] ?? null;
+        $perPage = $filters['perPage'] ?? null;
+
+        if (is_numeric($page) || is_numeric($perPage)) {
+            $perPage = is_numeric($perPage) ? max(1, min(self::MAX_LIMIT, (int) $perPage)) : self::DEFAULT_PER_PAGE;
+            $page = is_numeric($page) ? max(1, (int) $page) : 1;
+
+            return [($page - 1) * $perPage, $perPage, [
+                'currentPage' => $page,
+                'lastPage' => max(1, (int) ceil($total / $perPage)),
+                'perPage' => $perPage,
+                'total' => $total,
+            ]];
+        }
+
+        $take = is_numeric($filters['limit'] ?? null)
+            ? $this->limit($filters['limit'])
+            : max(1, (int) config('shop.max_products_per_request', 1000));
+
+        return [0, $take, null];
     }
 
     /**
@@ -161,15 +245,18 @@ class ProductCatalogService
         if ($category !== null && mb_strtolower($category) !== 'all') {
             $needle = mb_strtolower($category);
 
+            // EXISTS subqueries (never joins), so a product matching through
+            // several collections is still one row. Slugs are stored
+            // lowercase; equality keeps the slug indexes usable.
             $query->where(function (Builder $query) use ($needle): void {
                 $query
                     ->whereHas('category', function (Builder $category) use ($needle): void {
                         $category
-                            ->whereRaw('lower(slug) = ?', [$needle])
+                            ->where('slug', $needle)
                             ->orWhereRaw('lower(name) like ?', ['%'.$needle.'%']);
                     })
                     ->orWhereHas('collections', function (Builder $collection) use ($needle): void {
-                        $collection->whereRaw('lower(slug) = ?', [$needle]);
+                        $collection->where('slug', $needle);
                     });
             });
         }
@@ -178,7 +265,7 @@ class ProductCatalogService
 
         if ($collection !== null) {
             $query->whereHas('collections', function (Builder $relation) use ($collection): void {
-                $relation->whereRaw('lower(slug) = ?', [mb_strtolower($collection)]);
+                $relation->where('slug', mb_strtolower($collection));
             });
         }
 
@@ -226,30 +313,15 @@ class ProductCatalogService
     private function applySort(Builder $query, mixed $sort): void
     {
         match ($this->stringValue($sort)) {
-            'newest' => $query
-                ->orderByDesc('is_new_arrival')
-                ->orderBy('sort_order')
-                ->orderBy('id'),
-            'bestseller' => $query
-                ->orderByDesc('is_bestseller')
-                ->orderBy('sort_order')
-                ->orderBy('id'),
-            'price_asc' => $query
-                ->orderBy('price')
-                ->orderBy('sort_order')
-                ->orderBy('id'),
-            'price_desc' => $query
-                ->orderByDesc('price')
-                ->orderBy('sort_order')
-                ->orderBy('id'),
-            'rating' => $query
-                ->orderByDesc('rating')
-                ->orderBy('sort_order')
-                ->orderBy('id'),
-            default => $query
-                ->orderBy('sort_order')
-                ->orderBy('id'),
+            'newest' => $query->orderByDesc('is_new_arrival'),
+            'bestseller' => $query->orderByDesc('is_bestseller'),
+            'price_asc' => $query->orderBy('price'),
+            'price_desc' => $query->orderByDesc('price'),
+            'rating' => $query->orderByDesc('rating'),
+            default => null,
         };
+
+        $this->naturalOrder($query);
     }
 
     private function naturalOrder(Builder $query): Builder

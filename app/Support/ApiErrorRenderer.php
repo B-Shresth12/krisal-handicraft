@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\ApiConflictException;
+use App\Exceptions\InsufficientStockException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -45,6 +46,12 @@ final class ApiErrorRenderer
                 'code' => $exception->conflictCode,
                 'issues' => $exception->issues,
             ], fn (mixed $value): bool => $value !== []), 409);
+        }
+
+        // Safety net: the stock guard in StockService refused a write that
+        // validation should have caught (e.g. a concurrent admin edit).
+        if ($exception instanceof InsufficientStockException) {
+            return ApiResponse::envelope(['message' => 'Some items are no longer available in the requested quantity.', 'code' => 'insufficient_stock'], 409);
         }
 
         if ($exception instanceof AuthenticationException) {

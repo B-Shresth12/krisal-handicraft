@@ -28,12 +28,21 @@ class ProductController extends Controller
             'sort',
             'ids',
             'limit',
+            'page',
+            'perPage',
         ]));
 
-        return ApiResponse::make([
+        $payload = [
             'products' => ProductResource::collection($result['products'])->resolve($request),
             'total' => $result['total'],
-        ]);
+        ];
+
+        // Additive: only present when the client asked for page/perPage.
+        if ($result['meta'] !== null) {
+            $payload['meta'] = $result['meta'];
+        }
+
+        return ApiResponse::make($payload);
     }
 
     public function show(Request $request, string $idOrSlug): JsonResponse
@@ -78,7 +87,7 @@ class ProductController extends Controller
 
     public function related(Request $request, string $idOrSlug): JsonResponse
     {
-        $product = $this->catalog->find($idOrSlug);
+        $product = $this->catalog->findLight($idOrSlug);
 
         if ($product === null) {
             return ApiResponse::envelope([

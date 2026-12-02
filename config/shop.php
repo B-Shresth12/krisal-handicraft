@@ -21,6 +21,10 @@ return [
 
     // When true, only customers with a non-cancelled order containing the
     // product may review it.
+    // Hard cap on GET /products rows when neither limit nor page/perPage is
+    // given (the storefront historically fetched the whole catalog).
+    'max_products_per_request' => (int) env('SHOP_MAX_PRODUCTS_PER_REQUEST', 1000),
+
     'reviews_require_purchase' => (bool) env('REVIEWS_REQUIRE_PURCHASE', false),
 
 ];

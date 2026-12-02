@@ -164,3 +164,15 @@ One line per decision, in roughly the order they were made.
 - `/currency` reuses `StorefrontBootstrapService::currency()`, the same code that builds the bootstrap `currency` block (not cached; it is cheap).
 - `/health` is liveness only (no DB ping), so it never leaks infrastructure details.
 - Newsletter unsubscribe: `token = hash_hmac(sha256, lowercase email, APP_KEY)` via `NewsletterSubscriber::unsubscribeToken()`, compared with `hash_equals`; the response is identical whether or not the email exists or the token matches. It shares the `newsletter` limiter (5/min).
+
+## Query efficiency (Stage F, Parts 1-2)
+
+- Indexes: one additive migration (`2026_12_03_000001`), all names end in `_idx`; map in `docs/indexes.md`. Composite indexes never lead with an FK column, because MySQL would silently drop the implicit FK index (seen on `orders.customer_id`); `down()` recreates the FK index first so a rollback restores the exact original set. Redundant single-column indexes are listed, not dropped.
+- Product lists: one product query plus six constrained eager loads selecting only the columns `ProductResource` reads. `related` is one `UNION ALL` (same category first, then the rest). `bestsellers`/`newArrivals` are one query ordered by the flag (fallback to all products is decided from the first row). `related` and review endpoints look the product up without relations (`findLight`).
+- `GET /products`: `page`/`perPage` (max 100) are optional and add a `meta` block (same shape as `/products/{id}/reviews`); without them `limit` applies, and without either the list is capped at `shop.max_products_per_request` (default 1000, env `SHOP_MAX_PRODUCTS_PER_REQUEST`). `total` is always the full match count.
+- Checkout and cancellation write stock with `StockService::adjustMany`: one guarded `UPDATE ... SET stock_quantity = stock_quantity + CASE id ... WHERE ... AND stock_quantity + CASE ... >= 0` and one bulk `INSERT` of movements; order items are one bulk `INSERT`. Products are still row-locked first, so `quantity_after` is exact; the WHERE guard is a second line of defence and any refusal renders as a 409 `insufficient_stock`.
+- Fixed while here: checkout now checks the summed quantity of all lines of one product against its stock (two colours of one product could previously oversell and 500).
+- Coupons are matched with `code = UPPER(input)` (the admin form stores upper-case codes) so `coupons_code_unique` is used; coupon usage is still incremented under the row lock taken in checkout.
+- Cart merge/import: one locked read plus one `upsert` on the existing unique key; wishlist adds are one multi-row `insertOrIgnore`. Cart reads touch `last_activity_at` at most hourly (it only feeds the 30-day prune).
+- `Model::shouldBeStrict()` (lazy loading, missing attributes, silently discarded attributes) is on outside production; the whole suite passes with it.
+- Slow queries: `DB::listen` logs any query >= `DB_SLOW_QUERY_MS` (default 500, 0 disables) as a warning with SQL but no bindings, so no personal data reaches the log.

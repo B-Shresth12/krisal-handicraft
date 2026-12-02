@@ -6,11 +6,13 @@ use App\Enums\Currency;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\StockMovementReason;
 use App\Exceptions\ApiConflictException;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -177,11 +179,16 @@ class PlaceOrderService
             'ip_address' => $ip,
         ]);
 
+        $now = now();
+        $itemRows = [];
+        $stockLines = [];
+
         foreach ($quote['items'] as $item) {
             /** @var Product $product */
             $product = $available->get($item['productId']);
 
-            $order->items()->create([
+            $itemRows[] = [
+                'order_id' => $order->getKey(),
                 'product_id' => $product->getKey(),
                 'product_public_id' => $item['productId'],
                 'product_name' => $item['product']['name'],
@@ -192,10 +199,16 @@ class PlaceOrderService
                 'unit_price_npr' => $item['priceNpr'],
                 'line_total_usd' => $item['lineTotal'],
                 'line_total_npr' => $item['lineTotalNpr'],
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
-            $this->stock->decrement($product, (int) $item['quantity'], $order);
+            $stockLines[] = [$product, -abs((int) $item['quantity'])];
         }
+
+        // One INSERT and one guarded stock UPDATE, whatever the line count.
+        OrderItem::query()->insert($itemRows);
+        $this->stock->adjustMany($stockLines, StockMovementReason::OrderPlaced, $order);
 
         $order->payments()->create([
             'provider' => $paymentMethod->provider(),
@@ -254,7 +267,7 @@ class PlaceOrderService
         }
 
         $coupon = Coupon::query()
-            ->whereRaw('lower(code) = ?', [mb_strtolower($couponCode)])
+            ->where('code', mb_strtoupper($couponCode)) // stored upper-case (CouponForm)
             ->lockForUpdate()
             ->first();
 

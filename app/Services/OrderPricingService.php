@@ -174,6 +174,14 @@ class OrderPricingService
     {
         $issues = [];
 
+        // Several lines (colours/sizes) of one product share its stock.
+        $requested = [];
+
+        foreach ($lines as $line) {
+            $id = (string) ($line['productId'] ?? '');
+            $requested[$id] = ($requested[$id] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
+        }
+
         foreach ($lines as $line) {
             $product = $products->get((string) ($line['productId'] ?? ''));
 
@@ -189,7 +197,7 @@ class OrderPricingService
                 $issues[] = $this->issue($line, $issue['code'], $issue['message'], null);
             }
 
-            $stockIssue = $this->stockIssue($product, $quantity);
+            $stockIssue = $this->stockIssue($product, max($quantity, $requested[(string) $line['productId']]));
 
             if ($stockIssue !== null) {
                 $issues[] = $this->issue($line, $stockIssue['code'], $stockIssue['message'], $stockIssue['available']);
@@ -309,7 +317,7 @@ class OrderPricingService
         }
 
         $coupon = Coupon::query()
-            ->whereRaw('lower(code) = ?', [mb_strtolower($code)])
+            ->where('code', mb_strtoupper($code)) // stored upper-case; keeps coupons_code_unique usable
             ->first();
 
         if ($coupon === null || ! $coupon->isCurrentlyValid()) {

@@ -25,17 +25,20 @@ class ProductReviewController extends Controller
             'perPage' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $product = $this->catalog->find($idOrSlug);
+        $product = $this->catalog->findLight($idOrSlug);
 
         if ($product === null) {
             return ApiResponse::envelope(['reviews' => [], 'message' => 'Product not found.'], 404);
         }
 
-        $page = Review::query()->approved()->with('product')
+        $page = Review::query()->approved()
             ->where('product_id', $product->id)
             ->orderByDesc('reviewed_at')
             ->orderByDesc('id')
             ->paginate((int) ($data['perPage'] ?? 10), ['*'], 'page', (int) ($data['page'] ?? 1));
+
+        // Every row belongs to the product already loaded; no extra query.
+        $page->getCollection()->each->setRelation('product', $product);
 
         return ApiResponse::make([
             'reviews' => ReviewResource::collection($page->getCollection())->resolve($request),
@@ -55,7 +58,7 @@ class ProductReviewController extends Controller
             'comment' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
-        $product = $this->catalog->find($idOrSlug);
+        $product = $this->catalog->findLight($idOrSlug);
 
         if ($product === null) {
             return ApiResponse::error('Product not found.', 404);

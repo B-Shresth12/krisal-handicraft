@@ -14,7 +14,10 @@ use App\Services\CurrencyConverter;
 use Filament\Pages\BasePage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,7 +39,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // Surface missing eager loads during development and testing instead
         // of silently issuing N+1 queries in the admin.
-        Model::preventLazyLoading(! app()->isProduction());
+        Model::shouldBeStrict(! app()->isProduction());
+
+        // Log any single query slower than DB_SLOW_QUERY_MS (0 disables).
+        $slowMs = (int) config('database.slow_query_ms');
+
+        if ($slowMs > 0) {
+            DB::listen(function (QueryExecuted $query) use ($slowMs): void {
+                if ($query->time >= $slowMs) {
+                    Log::warning('Slow query', ['ms' => $query->time, 'sql' => $query->sql, 'connection' => $query->connectionName]);
+                }
+            });
+        }
 
         // Manual stock edits in the admin are logged as stock movements.
         Product::observe(ProductObserver::class);

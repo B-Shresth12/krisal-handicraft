@@ -39,10 +39,10 @@ class WishlistService
 
     public function add(Requester $requester, string $productId): void
     {
-        $product = $this->catalog->baseQuery()->where('public_id', $productId)->first()
+        $id = Product::query()->where('is_active', true)->where('public_id', $productId)->value('id')
             ?? throw new HttpResponseException(ApiResponse::error('Product not found.', 404));
 
-        $this->insert($requester, [$product->id]);
+        $this->insert($requester, [$id]);
     }
 
     public function remove(Requester $requester, string $productId): void
@@ -78,7 +78,7 @@ class WishlistService
      */
     public function sync(Requester $requester, array $ids): void
     {
-        $products = $this->catalog->baseQuery()->whereIn('public_id', $ids)->pluck('id', 'public_id');
+        $products = Product::query()->where('is_active', true)->whereIn('public_id', $ids)->pluck('id', 'public_id');
 
         $this->insert($requester, collect($ids)->map(fn (string $id): ?int => $products->get($id))->filter()->unique()->values()->all());
     }
@@ -93,14 +93,13 @@ class WishlistService
     {
         $now = now();
 
-        foreach (array_unique($productIds) as $productId) {
-            WishlistItem::query()->insertOrIgnore([
-                'customer_id' => $requester->customer?->id,
-                'guest_token' => $requester->customer === null ? $requester->guestToken : null,
-                'product_id' => $productId,
-                'created_at' => $now,
-            ]);
-        }
+        // One multi-row INSERT; rows get ids in list order, which keeps the order.
+        WishlistItem::query()->insertOrIgnore(array_map(fn (int $productId): array => [
+            'customer_id' => $requester->customer?->id,
+            'guest_token' => $requester->customer === null ? $requester->guestToken : null,
+            'product_id' => $productId,
+            'created_at' => $now,
+        ], array_values(array_unique($productIds))));
     }
 
     /**

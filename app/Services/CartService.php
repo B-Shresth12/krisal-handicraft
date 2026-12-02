@@ -37,7 +37,11 @@ class CartService
             ? Cart::query()->firstOrCreate($owner)
             : Cart::query()->where($owner)->first();
 
-        $cart?->forceFill(['last_activity_at' => now()])->save();
+        // Only used by carts:prune (30 days), so an hourly touch is enough
+        // and saves a write on almost every cart read.
+        if ($cart !== null && ($cart->last_activity_at === null || $cart->last_activity_at->lt(now()->subHour()))) {
+            $cart->forceFill(['last_activity_at' => now()])->save();
+        }
 
         return $cart;
     }
@@ -193,9 +197,9 @@ class CartService
                 return;
             }
 
-            foreach ($guest->items()->get() as $line) {
-                $this->addRaw($customerCart, $line->product_id, $line->color, $line->size, $line->quantity);
-            }
+            $this->addMany($customerCart, $guest->items()->get(['product_id', 'color', 'size', 'quantity'])
+                ->map(fn ($line): array => [$line->product_id, $line->color, $line->size, $line->quantity])
+                ->all());
 
             if ($customerCart->coupon_code === null && $guest->coupon_code !== null) {
                 $customerCart->forceFill(['coupon_code' => $guest->coupon_code])->save();
@@ -213,31 +217,69 @@ class CartService
      */
     public function import(Cart $cart, array $items): void
     {
-        $products = $this->catalog->baseQuery()
+        $products = Product::query()->where('is_active', true)
             ->whereIn('public_id', array_column($items, 'productId'))
             ->pluck('id', 'public_id');
 
-        DB::transaction(function () use ($cart, $items, $products): void {
-            foreach ($items as $line) {
-                $productId = $products->get((string) $line['productId']);
+        $lines = [];
 
-                if ($productId !== null) {
-                    $this->addRaw($cart, $productId, trim((string) ($line['color'] ?? '')), trim((string) ($line['size'] ?? '')), (int) $line['quantity']);
-                }
+        foreach ($items as $line) {
+            $productId = $products->get((string) $line['productId']);
+
+            if ($productId !== null) {
+                $lines[] = [$productId, trim((string) ($line['color'] ?? '')), trim((string) ($line['size'] ?? '')), (int) $line['quantity']];
             }
-        });
+        }
+
+        DB::transaction(fn () => $this->addMany($cart, $lines));
     }
 
-    private function addRaw(Cart $cart, int $productId, string $color, string $size, int $quantity): void
+    /**
+     * Add many lines in two queries (locked read + one upsert), summing with
+     * existing lines and capping each at Cart::MAX_LINE_QUANTITY.
+     *
+     * @param  array<int, array{0: int, 1: string, 2: string, 3: int}>  $lines  [product id, color, size, quantity]
+     */
+    private function addMany(Cart $cart, array $lines): void
     {
-        $item = $cart->items()->firstOrNew(['product_id' => $productId, 'color' => $color, 'size' => $size]);
-        $item->quantity = min(Cart::MAX_LINE_QUANTITY, ($item->quantity ?? 0) + $quantity);
-        $item->save();
+        if ($lines === []) {
+            return;
+        }
+
+        $key = fn (int $productId, string $color, string $size): string => $productId."\0".$color."\0".$size;
+
+        $existing = $cart->items()->lockForUpdate()->get(['product_id', 'color', 'size', 'quantity'])
+            ->keyBy(fn ($item): string => $key((int) $item->product_id, (string) $item->color, (string) $item->size));
+
+        $rows = [];
+        $now = now();
+
+        foreach ($lines as [$productId, $color, $size, $quantity]) {
+            $k = $key($productId, $color, $size);
+            $current = $rows[$k]['quantity'] ?? (int) ($existing->get($k)?->quantity ?? 0);
+
+            $rows[$k] = [
+                'cart_id' => $cart->id,
+                'product_id' => $productId,
+                'color' => $color,
+                'size' => $size,
+                'quantity' => min(Cart::MAX_LINE_QUANTITY, $current + $quantity),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        CartItem::query()->upsert(array_values($rows), ['cart_id', 'product_id', 'color', 'size'], ['quantity', 'updated_at']);
     }
 
+    /**
+     * Only the options and stock are needed to validate an add.
+     */
     private function activeProduct(string $productId): Product
     {
-        return $this->catalog->baseQuery()->where('public_id', $productId)->first()
+        return Product::query()->where('is_active', true)->where('public_id', $productId)
+            ->with(['colors:id,product_id,name', 'sizes:id,product_id,label'])
+            ->first()
             ?? throw new HttpResponseException(ApiResponse::error('Product not found.', 404));
     }
 

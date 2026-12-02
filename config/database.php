@@ -19,6 +19,10 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    // Queries at or above this many milliseconds are logged as warnings
+    // (AppServiceProvider). 0 disables the listener. Bindings are not logged.
+    'slow_query_ms' => (int) env('DB_SLOW_QUERY_MS', 500),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections
