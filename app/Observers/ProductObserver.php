@@ -31,7 +31,7 @@ class ProductObserver
             'delta' => $after - $before,
             'quantity_after' => $after,
             'reason' => StockMovementReason::Manual,
-            'user_id' => auth()->id(),
+            'user_id' => auth('web')->id(), // staff only; never a customer id
         ]);
     }
 }

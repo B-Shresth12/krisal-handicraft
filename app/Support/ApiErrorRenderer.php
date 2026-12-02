@@ -40,11 +40,11 @@ final class ApiErrorRenderer
         }
 
         if ($exception instanceof ApiConflictException) {
-            return ApiResponse::envelope([
+            return ApiResponse::envelope(array_filter([
                 'message' => $exception->getMessage(),
                 'code' => $exception->conflictCode,
                 'issues' => $exception->issues,
-            ], 409);
+            ], fn (mixed $value): bool => $value !== []), 409);
         }
 
         if ($exception instanceof AuthenticationException) {

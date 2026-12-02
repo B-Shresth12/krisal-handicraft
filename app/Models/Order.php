@@ -79,6 +79,14 @@ class Order extends Model
         ];
     }
 
+    /**
+     * Customers may cancel only before payment and fulfilment start.
+     */
+    public function canBeCancelled(): bool
+    {
+        return $this->status === OrderStatus::Pending && $this->payment_status === PaymentStatus::Pending;
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

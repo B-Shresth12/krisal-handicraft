@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'order_id',
     'provider',
     'status',
+    'failure_reason',
     'amount_usd',
     'amount_npr',
     'transaction_reference',

@@ -57,7 +57,7 @@ class OrderResource extends JsonResource
             'shippingAddress' => $this->address($order->shipping_address ?? [], true),
             'billingAddress' => $this->address($order->billing_address ?? [], false),
             'deliveryMethod' => $this->deliveryMethod($order),
-            'paymentMethod' => $this->paymentMethod($order),
+            'paymentMethod' => self::paymentMethod($order),
             'paymentStatus' => $order->payment_status->value,
             'status' => $order->status->statusLabel(),
             'statusCode' => $order->status->value,
@@ -180,7 +180,10 @@ class OrderResource extends JsonResource
         return (string) ($order->shippingMethod?->code ?? '');
     }
 
-    private function paymentMethod(Order $order): string
+    /**
+     * The storefront payment id for the order's provider (stripe => card).
+     */
+    public static function paymentMethod(Order $order): string
     {
         return match ($order->payment_provider) {
             PaymentProvider::Cod => 'cod',

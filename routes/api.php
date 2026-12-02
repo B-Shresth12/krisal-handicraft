@@ -6,13 +6,16 @@ use App\Http\Controllers\Api\BootstrapController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CollectionController;
+use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProductReviewController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ShippingController;
 use App\Http\Controllers\Api\WishlistController;
+use App\Http\Middleware\EnsureCustomerEmailVerified;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,6 +37,7 @@ Route::get('/products/bestsellers', [ProductController::class, 'bestsellers']);
 Route::get('/products/new-arrivals', [ProductController::class, 'newArrivals']);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/products/{idOrSlug}/related', [ProductController::class, 'related']);
+Route::get('/products/{idOrSlug}/reviews', [ProductReviewController::class, 'index']);
 
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{slug}', [CategoryController::class, 'show']);
@@ -77,6 +81,16 @@ Route::middleware('auth:customer')->group(function (): void {
     Route::patch('/me/addresses/{id}', [AddressController::class, 'update']);
     Route::delete('/me/addresses/{id}', [AddressController::class, 'destroy']);
     Route::post('/me/addresses/{id}/default', [AddressController::class, 'makeDefault']);
+
+    Route::get('/me/reviews', [ProductReviewController::class, 'mine']);
+    Route::post('/products/{idOrSlug}/reviews', [ProductReviewController::class, 'store'])
+        ->middleware([EnsureCustomerEmailVerified::class.':reviews', 'throttle:review-submit']);
+
+    Route::middleware(EnsureCustomerEmailVerified::class.':orders')->group(function (): void {
+        Route::get('/me/orders', [CustomerOrderController::class, 'index']);
+        Route::get('/me/orders/{reference}', [CustomerOrderController::class, 'show']);
+        Route::post('/me/orders/{reference}/cancel', [CustomerOrderController::class, 'cancel']);
+    });
 });
 
 /*

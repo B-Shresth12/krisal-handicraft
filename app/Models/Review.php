@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'source_ref',
     'product_id',
+    'customer_id',
     'product_title',
     'product_public_id',
     'author_name',

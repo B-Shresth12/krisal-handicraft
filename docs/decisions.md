@@ -147,3 +147,13 @@ One line per decision, in roughly the order they were made.
 - `POST /orders`: when `items` is empty/absent, the requester's cart supplies items, coupon (unless `couponCode` is present in the body) and delivery method (unless sent). The cart is cleared in the order transaction only when it was used. With a Bearer token the order's `customer_id` is the signed-in customer and the email-matched guest upsert is skipped; guest lookup (`GET /orders/{ref}?email=`) then matches the account email.
 - `ApiErrorRenderer` now lets `HttpResponseException` through, so services can throw contract-specific bodies (e.g. 404 "Product not found.") instead of being turned into a 500.
 - Feature tests that send several Bearer/guest requests use `FreshAuthPerRequest` because the test app keeps the resolved guard user between requests.
+
+## Order history, cancellation, reviews (Part 2, Stage C)
+
+- `/me/orders*` and review submission require `auth:customer` plus `EnsureCustomerEmailVerified` (403 `email_unverified`; the review variant says "Please verify your email to write a review.").
+- History is newest first by `placed_at`, then id; `itemCount` is the sum of item quantities; `total`/`totalNpr` are the order snapshots.
+- **Cancellation rule:** a customer may cancel only while `status = pending` AND `payment_status = pending`. In one transaction (order and products locked, products in id order): status → cancelled, every item restocked through `StockService::increment` (reason `order_cancelled`), the coupon's `used_count` decremented (never below 0), pending payments → `failed` with `failure_reason = "order cancelled"`. `OrderCancelled` is dispatched after commit. A second cancel is the 409 `order_not_cancellable` (stock untouched).
+- The 409 renderer omits `issues` when there are none (order conflicts have no line issues).
+- `StockService`/`ProductObserver` now take the acting user from the `web` guard explicitly: under `auth:customer` the default guard is the customer guard, and a customer id must never land in `stock_movements.user_id` (FK to staff users).
+- Reviews: `reviews.customer_id` (nullable FK) with UNIQUE(customer_id, product_id). Submissions are `pending`, source `storefront`, `reviewed_at` = today, author = first name + last initial ("Bijay S."; a single name is kept). The comment is `strip_tags` + trimmed before the 10–1000 validation. Duplicate / purchase-gate failures are 422 on `review`.
+- Product review listing is newest first (`reviewed_at`, id) with `perPage` 1–50; `summary.average` is rounded to one decimal, `distribution` always has keys "5".."1". `products.rating`/`review_count` are never touched.

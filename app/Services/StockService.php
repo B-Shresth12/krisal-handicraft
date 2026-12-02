@@ -94,7 +94,7 @@ class StockService
                 'quantity_after' => $after,
                 'reason' => $reason,
                 'order_id' => $order?->getKey(),
-                'user_id' => $userId ?? auth()->id(),
+                'user_id' => $userId ?? auth('web')->id(), // staff only; never a customer id
                 'note' => $note,
             ]);
         });
