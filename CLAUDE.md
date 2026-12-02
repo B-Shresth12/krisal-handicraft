@@ -41,7 +41,9 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 - Every response goes through `App\Support\ApiResponse` (adds `source: LARAVEL_API`). All exceptions render via `App\Support\ApiErrorRenderer` (registered in `bootstrap/app.php`) so the error contract is identical everywhere; add new exception mappings there (e.g. `ApiConflictException` → 409).
 - Rate limiters (`api`, `checkout`, `newsletter`, `order-lookup`) are defined in `AppServiceProvider`; `api` applies to every route.
 - `/bootstrap` is cached; `StorefrontCacheObserver` invalidates it when store settings, team, partners or shipping change. New models that feed `/bootstrap` must be added to that observer list.
-- All storefront endpoints are routed, including `POST /cart/quote`, `POST /orders` and `GET /orders/{reference}`; full contract in `docs/api.md`.
+- All storefront endpoints are routed; full contract in `docs/api.md`, deployment in `docs/deployment.md`.
+- Shoppers authenticate with Sanctum bearer tokens on the `customer` guard (`App\Models\Customer`); staff `User`s and `/admin` never use it. Cart/wishlist owner = Bearer customer, else `X-Guest-Token` (`App\Support\Requester`). Use `auth('web')` explicitly when you need the staff user (the default guard is `customer` under `auth:customer`).
+- Online payment gateways are not implemented; orders stay `payment_status = pending` until staff update them.
 
 ### Domain
 - Models use PHP attributes (`#[Fillable]`, `#[Hidden]`), not `$fillable`/`$hidden`. Enums in `app/Enums`.

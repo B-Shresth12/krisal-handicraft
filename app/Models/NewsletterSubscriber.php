@@ -47,6 +47,14 @@ class NewsletterSubscriber extends Model
             : null);
     }
 
+    /**
+     * The token for one-click unsubscribe links: an HMAC of the email.
+     */
+    public static function unsubscribeToken(string $email): string
+    {
+        return hash_hmac('sha256', mb_strtolower(trim($email)), (string) config('app.key'));
+    }
+
     public function scopeSubscribed(Builder $query): Builder
     {
         return $query->where('status', SubscriberStatus::Subscribed->value);

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CustomerOrderController;
+use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/bootstrap', BootstrapController::class);
+Route::get('/health', [MetaController::class, 'health']);
+Route::get('/currency', [MetaController::class, 'currency']);
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/featured', [ProductController::class, 'featured']);
@@ -50,6 +53,8 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 Route::get('/shipping/methods', [ShippingController::class, 'methods']);
 
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'store'])
+    ->middleware('throttle:newsletter');
+Route::post('/newsletter/unsubscribe', [NewsletterController::class, 'destroy'])
     ->middleware('throttle:newsletter');
 
 Route::post('/cart/quote', [CartController::class, 'quote']);

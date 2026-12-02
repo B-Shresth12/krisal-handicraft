@@ -50,3 +50,56 @@ The cart stays in `localStorage` exactly as today (`CartLine[]` with `lineId`, `
 - Generate one `Idempotency-Key` (`crypto.randomUUID()`) per checkout attempt and reuse it on retries; a replay returns 200 with the original order.
 - 422: map `errors` keys (`shippingAddress.email`, `couponCode`, ...) to form fields. 409: show `issues` and send the user back to the cart.
 - On 201 clear the `localStorage` cart and show `order` (same shape as `GET /orders/{reference}`).
+
+## Part 2: accounts, server cart and wishlist
+
+### Identity headers
+
+- **Guest token:** on first load, `localStorage.guestToken ??= crypto.randomUUID()` and send it as `X-Guest-Token` on every `/cart*` and `/wishlist*` request (it is a UUID v4, which the API validates). Keep it after login: the merge calls need it.
+- **Customer token:** store `token` from `/auth/register` / `/auth/login` (for example in `localStorage.authToken` with `expiresAt`) and send `Authorization: Bearer <token>` on every request. On any 401, drop the token and treat the user as a guest. Logout = `POST /auth/logout`, then delete the token locally.
+- With a valid Bearer token the API uses the customer's cart/wishlist even if `X-Guest-Token` is also sent, so the same `apiFetch` helper can always send both.
+
+### New pages
+
+| Page | Calls |
+|---|---|
+| `/login` | `POST /auth/login`; then the "after login" sequence below |
+| `/register` | `POST /auth/register` (send `passwordConfirmation`); then go to verify email |
+| `/verify-email` | `POST /auth/email/verify {code}`; "resend" → `POST /auth/email/send-code` (3/min) |
+| `/forgot-password` | `POST /auth/forgot-password` (always shows the same message) |
+| `/reset-password?token&email` | `POST /auth/reset-password`; then send the user to login (all tokens are revoked) |
+| `/account` (profile) | `GET /me`, `PATCH /me {name, phone, country}`, `PUT /me/password` |
+| `/account/addresses` | `GET/POST /me/addresses`, `PATCH/DELETE /me/addresses/{id}`, `POST /me/addresses/{id}/default`; prefill checkout from the default address |
+| `/account/orders` | `GET /me/orders?page&perPage`; 403 `email_unverified` → link to `/verify-email` |
+| `/account/orders/:reference` | `GET /me/orders/{reference}`; show a Cancel button when `canCancel`, which calls `POST /me/orders/{reference}/cancel` (409 `order_not_cancellable` → refresh) |
+| Product page reviews | `GET /products/{id}/reviews?page`, which gives the `summary` histogram; logged-in and verified customers `POST /products/{id}/reviews` (show "awaiting moderation") |
+| `/account/reviews` | `GET /me/reviews` (with `status`) |
+
+### Moving the cart and wishlist to the server
+
+`CartContext` and `WishlistContext` switch from `localStorage` state to the API. Both keep the same shapes: cart items are the same `EnrichedCartItem`s as `/cart/quote`.
+
+| Context method | Endpoint |
+|---|---|
+| cart load | `GET /cart` |
+| `addItem(productId, {color, size}, qty)` | `POST /cart/items` (409 → show `issues[0].message`; 422 → option error) |
+| `updateQuantity(lineId, qty)` | `PATCH /cart/items {lineId, quantity}` (0 removes) |
+| `removeItem(lineId)` | `DELETE /cart/items?lineId=${encodeURIComponent(lineId)}` (never put lineId in the path; sizes contain `/`) |
+| `clearCart()` | `DELETE /cart` |
+| coupon field | `PUT /cart/coupon {code}` / `DELETE /cart/coupon` |
+| delivery / country select | `PUT /cart/shipping {deliveryMethod, country}` |
+| `cartCount`, totals | `itemCount`, `totals`, `totalsNpr` from any cart response |
+| `toggleWishlist(id)` | `POST /wishlist/items {productId}` or `DELETE /wishlist/items/{id}` |
+| `isInWishlist(id)` | `ids.includes(id)` |
+| `wishlistProducts` | `products` |
+| `clearWishlist()` | `DELETE /wishlist` |
+
+**One-time migration:** if the old `localStorage` cart or wishlist exists, call `POST /cart/import {items}` and `POST /wishlist/sync {ids}` once, then delete the local keys.
+
+**After login or register:** call `POST /cart/merge` and `POST /wishlist/merge`, sending both the Bearer token and `X-Guest-Token`. Both calls are idempotent. Then re-fetch `/cart` and `/wishlist`.
+
+**Checkout with the server cart:** send `POST /orders` without `items` (or with `items: []`). The API uses the server cart, its coupon and its delivery method, and empties the cart only if the order succeeds. Signed-in shoppers send the Bearer token so the order appears in their history.
+
+### Payments
+
+Online payment is out of scope for now: orders are created with `paymentStatus: "pending"` for every method, and the receipt `message` tells the customer they will be contacted.

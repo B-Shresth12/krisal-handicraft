@@ -9,6 +9,7 @@ use App\Http\Requests\Api\SubscribeRequest;
 use App\Models\NewsletterSubscriber;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class NewsletterController extends Controller
 {
@@ -35,5 +36,28 @@ class NewsletterController extends Controller
             'subscribed' => true,
             'message' => 'Thank you for subscribing to Krisal Handicraft updates.',
         ], $created ? 201 : 200);
+    }
+
+    /**
+     * Always 200 with the same body, so the endpoint reveals nothing about
+     * which addresses are subscribed or whether the token was right.
+     */
+    public function destroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:190'],
+            'token' => ['required', 'string', 'max:128'],
+        ]);
+
+        if (hash_equals(NewsletterSubscriber::unsubscribeToken($data['email']), $data['token'])) {
+            NewsletterSubscriber::query()
+                ->where('email', mb_strtolower(trim($data['email'])))
+                ->update(['status' => SubscriberStatus::Unsubscribed->value, 'unsubscribed_at' => now()]);
+        }
+
+        return ApiResponse::make([
+            'unsubscribed' => true,
+            'message' => 'You have been unsubscribed from Krisal Handicraft updates.',
+        ]);
     }
 }

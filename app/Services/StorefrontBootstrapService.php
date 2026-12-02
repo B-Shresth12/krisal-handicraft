@@ -50,7 +50,6 @@ class StorefrontBootstrapService
     private function payload(?string $country): array
     {
         $settings = StoreSetting::current();
-        $converter = app(CurrencyConverter::class);
 
         $team = TeamMember::query()
             ->where('is_active', true)
@@ -132,12 +131,7 @@ class StorefrontBootstrapService
                     ],
                 ],
             ],
-            'currency' => [
-                'base' => 'USD',
-                'usdToNprRate' => $converter->rate(),
-                'detectedCountry' => $country,
-                'suggested' => $country === 'NP' ? 'NPR' : 'USD',
-            ],
+            'currency' => $this->currency($country),
             'shippingMethods' => ShippingMethodResource::collection(
                 $this->shipping->worldwideMethods(),
             )->resolve(),
@@ -149,6 +143,21 @@ class StorefrontBootstrapService
                 ],
                 PaymentMethod::cases(),
             ),
+        ];
+    }
+
+    /**
+     * The currency block shared by /bootstrap and /currency.
+     *
+     * @return array{base: string, usdToNprRate: float, detectedCountry: string|null, suggested: string}
+     */
+    public function currency(?string $country): array
+    {
+        return [
+            'base' => 'USD',
+            'usdToNprRate' => app(CurrencyConverter::class)->rate(),
+            'detectedCountry' => $country,
+            'suggested' => $country === 'NP' ? 'NPR' : 'USD',
         ];
     }
 

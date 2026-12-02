@@ -102,3 +102,273 @@ Idempotency-Key: 2f1b6c1e-0b55-4a39-9c1f-0d8f8f4c9a11
 ### Order lookup
 GET {{base}}/orders/KRISAL-2026-00001?email=bijay@example.com
 Accept: application/json
+
+### ===== Part 2 =====
+@guest = 0b5a6f5e-8c7d-4e2a-9b1c-3d4e5f607182
+@token = paste-a-token-from-login
+
+### Health / currency
+GET {{base}}/health
+Accept: application/json
+
+###
+GET {{base}}/currency
+Accept: application/json
+CF-IPCountry: NP
+
+### Newsletter unsubscribe (token = hash_hmac sha256 of the lowercase email with APP_KEY)
+POST {{base}}/newsletter/unsubscribe
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "a@b.com", "token": "..." }
+
+### Register
+POST {{base}}/auth/register
+Accept: application/json
+Content-Type: application/json
+
+{ "name": "Bijay Shrestha", "email": "bijay@example.com", "password": "secret123", "passwordConfirmation": "secret123" }
+
+### Login
+POST {{base}}/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "bijay@example.com", "password": "secret123" }
+
+### Send / verify email code
+POST {{base}}/auth/email/send-code
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/auth/email/verify
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "code": "123456" }
+
+### Forgot / reset password
+POST {{base}}/auth/forgot-password
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "bijay@example.com" }
+
+###
+POST {{base}}/auth/reset-password
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "bijay@example.com", "token": "from-the-email", "password": "newpass123", "passwordConfirmation": "newpass123" }
+
+### Logout
+POST {{base}}/auth/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Profile
+GET {{base}}/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+PATCH {{base}}/me
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Bijay S", "phone": "9841000000", "country": "Nepal" }
+
+###
+PUT {{base}}/me/password
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "currentPassword": "secret123", "password": "newpass123", "passwordConfirmation": "newpass123" }
+
+### Addresses
+GET {{base}}/me/addresses
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/me/addresses
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "label": "Home", "fullName": "Bijay Shrestha", "phone": "9841000000", "address": "Thamel Marg 12", "city": "Kathmandu", "province": "Bagmati Province", "postalCode": "44600", "country": "Nepal" }
+
+###
+PATCH {{base}}/me/addresses/1
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "city": "Lalitpur" }
+
+###
+POST {{base}}/me/addresses/1/default
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+DELETE {{base}}/me/addresses/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Cart (guest)
+GET {{base}}/cart
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+###
+POST {{base}}/cart/items
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "productId": "4491026831", "color": "", "size": "", "quantity": 1 }
+
+###
+PATCH {{base}}/cart/items
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "lineId": "4491026831_default_standard", "quantity": 2 }
+
+###
+DELETE {{base}}/cart/items?lineId=4491026831_default_standard
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+###
+PUT {{base}}/cart/coupon
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "code": "KRISAL10" }
+
+###
+DELETE {{base}}/cart/coupon
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+###
+PUT {{base}}/cart/shipping
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "deliveryMethod": "standard", "country": "Nepal" }
+
+###
+POST {{base}}/cart/import
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "items": [ { "productId": "4491026831", "quantity": 1 } ] }
+
+###
+DELETE {{base}}/cart
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+### Merge guest cart and wishlist after login
+POST {{base}}/cart/merge
+Accept: application/json
+Authorization: Bearer {{token}}
+X-Guest-Token: {{guest}}
+
+###
+POST {{base}}/wishlist/merge
+Accept: application/json
+Authorization: Bearer {{token}}
+X-Guest-Token: {{guest}}
+
+### Wishlist
+GET {{base}}/wishlist
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+###
+POST {{base}}/wishlist/items
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "productId": "4491026831" }
+
+###
+DELETE {{base}}/wishlist/items/4491026831
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+###
+POST {{base}}/wishlist/sync
+Accept: application/json
+Content-Type: application/json
+X-Guest-Token: {{guest}}
+
+{ "ids": ["4491026831"] }
+
+###
+DELETE {{base}}/wishlist
+Accept: application/json
+X-Guest-Token: {{guest}}
+
+### Checkout from the server cart (no items in the body)
+POST {{base}}/orders
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "paymentMethod": "cod",
+  "currency": "NPR",
+  "shippingAddress": {
+    "fullName": "Bijay Shrestha", "email": "bijay@example.com", "phone": "9841000000",
+    "address": "Thamel Marg 12", "city": "Kathmandu", "province": "Bagmati Province",
+    "postalCode": "44600", "country": "Nepal"
+  },
+  "useShippingForBilling": true
+}
+
+### Order history
+GET {{base}}/me/orders?page=1&perPage=10
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+GET {{base}}/me/orders/KRISAL-2026-00001
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/me/orders/KRISAL-2026-00001/cancel
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Reviews
+GET {{base}}/products/4491026831/reviews?page=1&perPage=10
+Accept: application/json
+
+###
+POST {{base}}/products/4491026831/reviews
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "rating": 5, "comment": "Beautiful tone, perfect for meditation." }
+
+###
+GET {{base}}/me/reviews
+Accept: application/json
+Authorization: Bearer {{token}}

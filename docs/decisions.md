@@ -157,3 +157,10 @@ One line per decision, in roughly the order they were made.
 - `StockService`/`ProductObserver` now take the acting user from the `web` guard explicitly: under `auth:customer` the default guard is the customer guard, and a customer id must never land in `stock_movements.user_id` (FK to staff users).
 - Reviews: `reviews.customer_id` (nullable FK) with UNIQUE(customer_id, product_id). Submissions are `pending`, source `storefront`, `reviewed_at` = today, author = first name + last initial ("Bijay S."; a single name is kept). The comment is `strip_tags` + trimmed before the 10–1000 validation. Duplicate / purchase-gate failures are 422 on `review`.
 - Product review listing is newest first (`reviewed_at`, id) with `perPage` 1–50; `summary.average` is rounded to one decimal, `distribution` always has keys "5".."1". `products.rating`/`review_count` are never touched.
+
+## Misc endpoints and scope (Part 2, Stage E)
+
+- Stage D (payments: gateway providers, payment endpoints, webhook table, bootstrap `currency` per payment method) was dropped at the owner's request. `/bootstrap` `paymentMethods` keeps the Part 1 shape (`cod|fonepay|card`), and orders stay `payment_status = pending` until staff update them. Payment columns added so far: `payments.failure_reason` only.
+- `/currency` reuses `StorefrontBootstrapService::currency()`, the same code that builds the bootstrap `currency` block (not cached; it is cheap).
+- `/health` is liveness only (no DB ping), so it never leaks infrastructure details.
+- Newsletter unsubscribe: `token = hash_hmac(sha256, lowercase email, APP_KEY)` via `NewsletterSubscriber::unsubscribeToken()`, compared with `hash_equals`; the response is identical whether or not the email exists or the token matches. It shares the `newsletter` limiter (5/min).
