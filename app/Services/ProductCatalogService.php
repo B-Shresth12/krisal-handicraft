@@ -23,15 +23,18 @@ class ProductCatalogService
     /**
      * The relations the ProductResource needs, selecting only the columns it
      * reads. Loading them here means list endpoints never trigger a lazy load.
+     * Children are ordered (product_id, sort_order, id), which is the same
+     * order within each product but matches the (product_id, sort_order)
+     * indexes exactly, so MySQL needs no filesort for large lists.
      */
     public function withApiRelations(Builder|Relation $query): Builder|Relation
     {
         return $query->with([
             'category:id,slug,name',
-            'images' => fn ($images) => $images->select(['id', 'product_id', 'path', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
-            'colors' => fn ($colors) => $colors->select(['id', 'product_id', 'name', 'hex', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
-            'sizes' => fn ($sizes) => $sizes->select(['id', 'product_id', 'label', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
-            'specifications' => fn ($specs) => $specs->select(['id', 'product_id', 'label', 'value', 'sort_order'])->orderBy('sort_order')->orderBy('id'),
+            'images' => fn ($images) => $images->select(['id', 'product_id', 'path', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
+            'colors' => fn ($colors) => $colors->select(['id', 'product_id', 'name', 'hex', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
+            'sizes' => fn ($sizes) => $sizes->select(['id', 'product_id', 'label', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
+            'specifications' => fn ($specs) => $specs->select(['id', 'product_id', 'label', 'value', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
             'collections' => fn ($collections) => $collections
                 ->select(['collections.id', 'collections.slug'])
                 ->where('is_active', true)
@@ -70,6 +73,14 @@ class ProductCatalogService
                 ->values();
         } else {
             $this->applySort($query, $filters['sort'] ?? null);
+
+            // For the natural order MySQL picks another (is_active, deleted_at, ...)
+            // composite, or a full scan with USE INDEX, and filesorts; deep
+            // pages ran 3-4x slower than with the matching index
+            // (docs/performance.md). On SQLite this is INDEXED BY.
+            if ($this->isNaturalOrder($filters)) {
+                $query->forceIndex('products_active_sort_idx');
+            }
 
             $products = $take > 0 ? $query->offset($offset)->limit($take)->get() : new \Illuminate\Database\Eloquent\Collection;
         }
@@ -322,6 +333,17 @@ class ProductCatalogService
         };
 
         $this->naturalOrder($query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function isNaturalOrder(array $filters): bool
+    {
+        return ! in_array($this->stringValue($filters['sort'] ?? null), ['newest', 'bestseller', 'price_asc', 'price_desc', 'rating'], true)
+            && ! is_numeric($filters['minPrice'] ?? null)
+            && ! is_numeric($filters['maxPrice'] ?? null)
+            && ! is_numeric($filters['minRating'] ?? null);
     }
 
     private function naturalOrder(Builder $query): Builder
