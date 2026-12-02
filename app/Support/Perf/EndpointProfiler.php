@@ -23,7 +23,7 @@ final class EndpointProfiler
     public static function endpoints(string $productId, string $categorySlug): array
     {
         return [
-            'products (all, capped)' => '/api/v1/products',
+            'products (default 100)' => '/api/v1/products',
             'products page 1 x 24' => '/api/v1/products?page=1&perPage=24',
             'products page 100 x 24' => '/api/v1/products?page=100&perPage=24',
             'products category + price sort' => "/api/v1/products?category={$categorySlug}&sort=price_desc&page=1&perPage=24",

@@ -2,20 +2,54 @@
 
 Settings that make the storefront API fast in production. Measurements and the reasoning behind the code-level changes are in `docs/performance.md`; deployment steps are in `docs/deployment.md`.
 
-## Application
+These commands were verified against Laravel 13.42 and Filament 5.11.
 
-```bash
+## Deploy
+
+```sh
 composer install --no-dev --optimize-autoloader
-php artisan optimize          # config, events, routes and views cached
+npm ci
+npm run build
 php artisan migrate --force   # additive migrations only
 php artisan storage:link
+php artisan optimize
+php artisan filament:optimize
+php artisan icons:cache
 ```
+
+What they do:
+
+- `php artisan optimize` caches the config, routes, events and views.
+- `php artisan filament:optimize` caches Filament components and Blade icons.
+- `php artisan icons:cache` generates a Blade icon manifest. It is already
+  covered by `filament:optimize` for Filament icons, but running it explicitly
+  is harmless.
+
+Run the cache commands **after** `migrate` and after the assets have been
+built. They must be re-run whenever resources, pages, widgets, config or
+routes change (a stale config cache also ignores `.env` changes).
+
+## Clearing caches
+
+```sh
+php artisan optimize:clear
+php artisan filament:optimize-clear
+```
+
+`php artisan optimize:clear` clears config, route, event, view and application
+caches (the application cache includes the catalog cache, which simply starts
+cold). `filament:optimize-clear` clears the Filament component and icon
+caches.
+
+## Application
 
 - `APP_ENV=production`, `APP_DEBUG=false`. Debug mode adds noticeable overhead per request; the benchmark report is generated with it on locally.
 - In production, `Model::shouldBeStrict()` (lazy-loading and attribute checks) is off automatically.
 - In production, `DB::prohibitDestructiveCommands()` is on: `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback` and `db:wipe` refuse to run.
 - OPcache on, with `opcache.validate_timestamps=0` (reload PHP-FPM on deploy) and `opcache.memory_consumption` of at least 128 MB. Optionally enable the JIT.
-- Rerun `php artisan optimize` on every deploy. A stale config cache ignores `.env` changes.
+- Do not run `optimize` or `filament:optimize` in local development unless you
+  remember to clear them; stale component caches make Filament changes appear
+  to have no effect.
 
 ## Cache store
 
@@ -56,7 +90,7 @@ Switching store needs no code change: `CACHE_STORE=redis` plus `REDIS_*`. The ve
 
 ## Catalog size
 
-- `GET /products` without `limit` or `page`/`perPage` returns up to `SHOP_MAX_PRODUCTS_PER_REQUEST` (default 1000) rows. The storefront should page with `page`/`perPage` (meta block in the response) once the catalog grows past a few hundred products.
+- `GET /products` without `page`/`perPage` returns at most `limit` rows (1-100, default 100), never more than `SHOP_MAX_PRODUCTS_PER_REQUEST` (default 1000). To show more than 100 products, the storefront must page with `page`/`perPage` (meta block in the response).
 - Search uses `LIKE '%term%'` (no FULLTEXT; see `docs/decisions.md`). Revisit past ~10,000 products.
 
 ## Measuring
@@ -75,3 +109,12 @@ DB_DATABASE=krusal_handicraft_perf php artisan perf:purge
 ```
 
 All four commands refuse to run unless `APP_ENV=local` and the database name ends in `_perf`.
+
+## Notes
+
+- The USD to NPR rate is cached by `CurrencyConverter`. Saving the rate from
+  the admin page invalidates it (and bumps the catalog cache, since NPR prices
+  are part of cached product responses), so no deploy-time cache clear is
+  needed for rate changes.
+- The low-stock navigation badge is cached for five minutes; it does not need
+  a production cache action.

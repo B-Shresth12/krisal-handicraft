@@ -7,7 +7,8 @@ Conventions:
 - Amounts, `rating`, quantities are JSON numbers. USD amounts are floats (2 decimals); NPR amounts are whole-rupee integers (effective NPR = override, else `CurrencyConverter`).
 - "Omitted when empty" keys are left out, never `null`. Arrays are always present; `specifications` is always an object (`{}` when empty).
 - Image URLs are absolute (built on `APP_URL`). Only active, non-deleted products/categories/collections are exposed.
-- CORS: origins from `FRONTEND_URLS`, methods `GET, POST, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With`, no credentials.
+- CORS: origins from `FRONTEND_URLS`, methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With, Authorization, X-Guest-Token`, no credentials; preflights cached for 24 h.
+- HTTP caching: public catalog GETs (products, categories, collections, reviews, shipping methods, bootstrap) send an `ETag` and `Cache-Control: public, max-age=60, stale-while-revalidate=300`; send `If-None-Match` to get an empty `304`. `/bootstrap` and `/shipping/methods` add `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
 - Rate limits (per IP): all routes 120/min; `POST /orders` 10/min; `POST /newsletter/subscribe` 5/min; `GET /orders/{reference}` 20/min.
 
 ## Errors
@@ -69,9 +70,11 @@ Query: `category`, `collection`, `search`, `minPrice`, `maxPrice` (USD, inclusiv
 - `category`: ignored when `all`; else slug equals OR category name contains OR a collection slug equals (case-insensitive).
 - `inStockOnly` excludes `low_stock`.
 - `total` counts matches before `limit`.
+- Optional pagination: `page` (default 1) and/or `perPage` (1–100, default 20). When either is sent, `limit` is ignored and the response gains a `meta` block (same shape as product reviews). Without them the response has no `meta` key.
 
 ```json
 { "products": [ /* Product */ ], "total": 41, "source": "LARAVEL_API" }
+{ "products": [ /* 24 */ ], "total": 41, "meta": { "currentPage": 2, "lastPage": 2, "perPage": 24, "total": 41 }, "source": "LARAVEL_API" }
 ```
 
 ### `GET /products/featured | /products/bestsellers | /products/new-arrivals | /products/{idOrSlug}/related` → 200

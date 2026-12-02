@@ -216,8 +216,8 @@ class ProductCatalogService
 
     /**
      * Offset, row count and optional pagination meta. With page/perPage the
-     * response is paginated; otherwise `limit` (1-100) applies, and without
-     * either the list is capped by shop.max_products_per_request.
+     * response is paginated; otherwise `limit` (1-100, default 100) applies,
+     * further capped by shop.max_products_per_request.
      *
      * @param  array<string, mixed>  $filters
      * @return array{0: int, 1: int, 2: array<string, int>|null}
@@ -239,9 +239,9 @@ class ProductCatalogService
             ]];
         }
 
-        $take = is_numeric($filters['limit'] ?? null)
-            ? $this->limit($filters['limit'])
-            : max(1, (int) config('shop.max_products_per_request', 1000));
+        // `limit` keeps its documented default (100); the config is an extra
+        // upper bound for deployments that want smaller responses.
+        $take = min($this->limit($filters['limit'] ?? null), max(1, (int) config('shop.max_products_per_request', 1000)));
 
         return [0, $take, null];
     }

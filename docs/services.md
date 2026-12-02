@@ -79,6 +79,20 @@ $stock->adjust(
 `decrement()` and `increment()` take an absolute quantity. `adjust()` takes a
 signed delta. Each call returns the created `StockMovement`.
 
+For many lines at once (checkout, cancellation) use `adjustMany()`: one guarded
+`UPDATE` for all products and one bulk `INSERT` of movements, whatever the line
+count. The caller must already hold the products' row locks (the movement's
+`quantity_after` is computed from the loaded stock); the `WHERE` guard still
+refuses any product that would go below zero with
+`InsufficientStockException`. It bumps the catalog cache after commit.
+
+```php
+$stock->adjustMany([[$bowl, -2], [$statue, -1]], StockMovementReason::OrderPlaced, $order);
+```
+
+Any other write to catalog data that bypasses Eloquent events (query-builder
+`update()`/`insert()`, raw SQL) must call `app(CatalogCache::class)->bump()`.
+
 ## Coupon::discountFor
 
 `App\Models\Coupon` owns coupon maths. Check validity first, then ask for the
