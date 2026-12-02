@@ -49,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
         // of silently issuing N+1 queries in the admin.
         Model::shouldBeStrict(! app()->isProduction());
 
+        // migrate:fresh/refresh/reset/rollback and db:wipe refuse to run in production.
+        DB::prohibitDestructiveCommands(app()->isProduction());
+
         // Log any single query slower than DB_SLOW_QUERY_MS (0 disables).
         $slowMs = (int) config('database.slow_query_ms');
 
