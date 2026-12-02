@@ -176,3 +176,13 @@ One line per decision, in roughly the order they were made.
 - Cart merge/import: one locked read plus one `upsert` on the existing unique key; wishlist adds are one multi-row `insertOrIgnore`. Cart reads touch `last_activity_at` at most hourly (it only feeds the 30-day prune).
 - `Model::shouldBeStrict()` (lazy loading, missing attributes, silently discarded attributes) is on outside production; the whole suite passes with it.
 - Slow queries: `DB::listen` logs any query >= `DB_SLOW_QUERY_MS` (default 500, 0 disables) as a warning with SQL but no bindings, so no personal data reaches the log.
+
+## Catalog cache and HTTP caching (Stage F, Part 3)
+
+- `App\Support\CatalogCache`: keys `catalog:{version}:{endpoint}:{md5 of normalized params}`; the version lives in `catalog:version` (created with `Cache::add`, bumped with `Cache::increment`). Values are `{status, json, etag}`, so a warm hit decodes nothing and runs no SQL; 404 bodies are cached too (they follow the same version). `Cache::flexible` with `[600, 900]`: fresh 10 minutes, then up to 5 minutes stale while one request refreshes after the response. Searches longer than 64 characters bypass the cache.
+- Correctness over hit rate: one version for the whole catalog, bumped on any change, rather than per-endpoint tags. Admin edits are rare; a full miss costs a handful of indexed queries.
+- Bumps run in `DB::afterCommit`, so a concurrent request cannot rebuild an entry from pre-commit data under the new version, and a rolled-back transaction bumps nothing.
+- Invalidation sources: `StorefrontCacheObserver` (saved/deleted/restored/forceDeleted) on Product, its four child models, Category, Collection, the new `CollectionProduct` pivot model (attach/detach/sync now fire events), Review, StoreSetting, TeamMember, ProductionPartner, ShippingZone, ShippingMethod; explicit bumps in `StockService::adjustMany` (checkout, cancellation) and in `afterReordering` on the five reorderable Filament tables.
+- `/bootstrap`: the store/shipping/payment part is cached once (not per country); the `currency` block is composed per request, then the ETag is computed over the final body.
+- HTTP: `ApiCacheHeaders` (appended to the `api` group) gives ETag'd 200s `Cache-Control: public, max-age=60, stale-while-revalidate=300` and answers a matching `If-None-Match` with an empty 304. Every other response gets `no-store, private` and `Vary: Authorization, X-Guest-Token`. `/bootstrap` and `/shipping/methods` also send `Vary: CF-IPCountry`. A 60-second browser/CDN window means a shopper may see an admin change up to a minute late; the server cache itself is never stale.
+- CORS preflights are cached for a day (`max_age` 86400).

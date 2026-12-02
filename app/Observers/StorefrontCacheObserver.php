@@ -2,7 +2,7 @@
 
 namespace App\Observers;
 
-use App\Services\StorefrontBootstrapService;
+use App\Support\CatalogCache;
 
 /**
  * Clears the cached /bootstrap body whenever storefront content changes.
@@ -19,8 +19,18 @@ class StorefrontCacheObserver
         $this->flush();
     }
 
+    public function restored(): void
+    {
+        $this->flush();
+    }
+
+    public function forceDeleted(): void
+    {
+        $this->flush();
+    }
+
     private function flush(): void
     {
-        app(StorefrontBootstrapService::class)->flush();
+        app(CatalogCache::class)->bump();
     }
 }

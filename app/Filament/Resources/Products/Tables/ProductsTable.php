@@ -9,6 +9,7 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\CatalogCache;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -124,6 +125,8 @@ class ProductsTable
                 ])
                 ->defaultSort('sort_order')
                 ->reorderable('sort_order')
+                // Reordering writes through the query builder (no model events).
+                ->afterReordering(fn () => app(CatalogCache::class)->bump())
                 ->persistFiltersInSession()
                 ->persistSearchInSession()
                 ->filters([

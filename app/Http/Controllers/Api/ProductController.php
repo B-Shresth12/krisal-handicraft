@@ -7,15 +7,24 @@ use App\Http\Resources\Api\ProductResource;
 use App\Models\Product;
 use App\Services\ProductCatalogService;
 use App\Support\ApiResponse;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductCatalogService $catalog) {}
+    public function __construct(
+        private readonly ProductCatalogService $catalog,
+        private readonly CatalogCache $cache,
+    ) {}
 
     public function index(Request $request): JsonResponse
+    {
+        return $this->cache->respond('products.index', $request->only(['category', 'collection', 'search', 'minPrice', 'maxPrice', 'minRating', 'inStockOnly', 'sort', 'ids', 'limit', 'page', 'perPage']), fn (): JsonResponse => $this->indexUncached($request));
+    }
+
+    private function indexUncached(Request $request): JsonResponse
     {
         $result = $this->catalog->search($request->only([
             'category',
@@ -47,6 +56,11 @@ class ProductController extends Controller
 
     public function show(Request $request, string $idOrSlug): JsonResponse
     {
+        return $this->cache->respond('products.show', ['id' => $idOrSlug], fn (): JsonResponse => $this->showUncached($request, $idOrSlug));
+    }
+
+    private function showUncached(Request $request, string $idOrSlug): JsonResponse
+    {
         $product = $this->catalog->find($idOrSlug);
 
         if ($product === null) {
@@ -63,6 +77,11 @@ class ProductController extends Controller
 
     public function featured(Request $request): JsonResponse
     {
+        return $this->cache->respond('products.featured', ['limit' => $this->catalog->limit($request->query('limit'), 4)], fn (): JsonResponse => $this->featuredUncached($request));
+    }
+
+    private function featuredUncached(Request $request): JsonResponse
+    {
         return $this->collectionResponse(
             $request,
             $this->catalog->featured($this->catalog->limit($request->query('limit'), 4)),
@@ -70,6 +89,11 @@ class ProductController extends Controller
     }
 
     public function bestsellers(Request $request): JsonResponse
+    {
+        return $this->cache->respond('products.bestsellers', ['limit' => $this->catalog->limit($request->query('limit'), 4)], fn (): JsonResponse => $this->bestsellersUncached($request));
+    }
+
+    private function bestsellersUncached(Request $request): JsonResponse
     {
         return $this->collectionResponse(
             $request,
@@ -79,6 +103,11 @@ class ProductController extends Controller
 
     public function newArrivals(Request $request): JsonResponse
     {
+        return $this->cache->respond('products.new-arrivals', ['limit' => $this->catalog->limit($request->query('limit'), 4)], fn (): JsonResponse => $this->newArrivalsUncached($request));
+    }
+
+    private function newArrivalsUncached(Request $request): JsonResponse
+    {
         return $this->collectionResponse(
             $request,
             $this->catalog->newArrivals($this->catalog->limit($request->query('limit'), 4)),
@@ -86,6 +115,11 @@ class ProductController extends Controller
     }
 
     public function related(Request $request, string $idOrSlug): JsonResponse
+    {
+        return $this->cache->respond('products.related', ['id' => $idOrSlug, 'limit' => $this->catalog->limit($request->query('limit'), 4)], fn (): JsonResponse => $this->relatedUncached($request, $idOrSlug));
+    }
+
+    private function relatedUncached(Request $request, string $idOrSlug): JsonResponse
     {
         $product = $this->catalog->findLight($idOrSlug);
 

@@ -7,6 +7,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Support\CatalogCache;
 use Illuminate\Support\Facades\DB;
 
 class StockService
@@ -123,6 +124,9 @@ class StockService
             }
 
             StockMovement::query()->insert($rows);
+
+            // Stock is shown in the catalog; this write bypasses model events.
+            app(CatalogCache::class)->bump();
 
             // Keep the callers' instances consistent for later reads.
             foreach ($lines as [$product]) {

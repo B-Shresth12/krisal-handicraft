@@ -7,7 +7,7 @@ use App\Http\Resources\Api\ShippingMethodResource;
 use App\Models\ProductionPartner;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
-use Illuminate\Support\Facades\Cache;
+use App\Support\CatalogCache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -18,36 +18,30 @@ use Illuminate\Support\Str;
  */
 class StorefrontBootstrapService
 {
-    public const CACHE_TTL_SECONDS = 60;
-
-    public const VERSION_KEY = 'api.bootstrap.version';
-
-    public function __construct(private readonly ShippingResolver $shipping) {}
+    public function __construct(
+        private readonly ShippingResolver $shipping,
+        private readonly CatalogCache $cache,
+    ) {}
 
     /**
      * @return array<string, mixed>
      */
     public function build(?string $country): array
     {
-        return Cache::remember(
-            $this->cacheKey($country),
-            self::CACHE_TTL_SECONDS,
-            fn (): array => $this->payload($country),
-        );
-    }
+        $static = $this->cache->data('bootstrap', fn (): array => $this->payload());
 
-    /**
-     * Invalidate every cached country variant by moving the version key.
-     */
-    public function flush(): void
-    {
-        Cache::forever(self::VERSION_KEY, $this->version() + 1);
+        return [
+            'store' => $static['store'],
+            'currency' => $this->currency($country),
+            'shippingMethods' => $static['shippingMethods'],
+            'paymentMethods' => $static['paymentMethods'],
+        ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function payload(?string $country): array
+    private function payload(): array
     {
         $settings = StoreSetting::current();
 
@@ -131,7 +125,6 @@ class StorefrontBootstrapService
                     ],
                 ],
             ],
-            'currency' => $this->currency($country),
             'shippingMethods' => ShippingMethodResource::collection(
                 $this->shipping->worldwideMethods(),
             )->resolve(),
@@ -159,16 +152,6 @@ class StorefrontBootstrapService
             'detectedCountry' => $country,
             'suggested' => $country === 'NP' ? 'NPR' : 'USD',
         ];
-    }
-
-    private function cacheKey(?string $country): string
-    {
-        return sprintf('api.bootstrap.%d.%s', $this->version(), $country ?? 'none');
-    }
-
-    private function version(): int
-    {
-        return (int) Cache::get(self::VERSION_KEY, 1);
     }
 
     private function url(?string $path): string

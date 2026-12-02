@@ -8,17 +8,24 @@ use App\Models\Review;
 use App\Services\ProductCatalogService;
 use App\Services\ReviewService;
 use App\Support\ApiResponse;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductReviewController extends Controller
 {
     public function __construct(
+        private readonly CatalogCache $cache,
         private readonly ProductCatalogService $catalog,
         private readonly ReviewService $reviews,
     ) {}
 
     public function index(Request $request, string $idOrSlug): JsonResponse
+    {
+        return $this->cache->respond('products.reviews', ['id' => $idOrSlug, 'page' => $request->query('page'), 'perPage' => $request->query('perPage')], fn (): JsonResponse => $this->indexUncached($request, $idOrSlug));
+    }
+
+    private function indexUncached(Request $request, string $idOrSlug): JsonResponse
     {
         $data = $request->validate([
             'page' => ['nullable', 'integer', 'min:1'],

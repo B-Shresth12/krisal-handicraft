@@ -6,14 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\CategoryResource;
 use App\Services\StorefrontContentService;
 use App\Support\ApiResponse;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    public function __construct(private readonly StorefrontContentService $content) {}
+    public function __construct(
+        private readonly StorefrontContentService $content,
+        private readonly CatalogCache $cache,
+    ) {}
 
     public function index(Request $request): JsonResponse
+    {
+        return $this->cache->respond('categories.index', [], fn (): JsonResponse => $this->indexUncached($request));
+    }
+
+    private function indexUncached(Request $request): JsonResponse
     {
         return ApiResponse::make([
             'categories' => [
@@ -24,6 +33,11 @@ class CategoryController extends Controller
     }
 
     public function show(Request $request, string $slug): JsonResponse
+    {
+        return $this->cache->respond('categories.show', ['slug' => $slug], fn (): JsonResponse => $this->showUncached($request, $slug));
+    }
+
+    private function showUncached(Request $request, string $slug): JsonResponse
     {
         if ($slug === 'all') {
             return ApiResponse::make([

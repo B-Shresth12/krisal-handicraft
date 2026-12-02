@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProductionPartners\Tables;
 use App\Filament\Resources\ProductionPartners\ProductionPartnerResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\ProductionPartner;
+use App\Support\CatalogCache;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -45,6 +46,8 @@ class ProductionPartnersTable
                 ])
                 ->defaultSort('sort_order')
                 ->reorderable('sort_order')
+                // Reordering writes through the query builder (no model events).
+                ->afterReordering(fn () => app(CatalogCache::class)->bump())
                 ->filters([
                     TernaryFilter::make('is_active')
                         ->label('Status')

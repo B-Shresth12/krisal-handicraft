@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiCacheHeaders;
 use App\Support\ApiErrorRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Every API route is throttled through the named "api" limiter.
         $middleware->throttleApi('api');
+        $middleware->api(append: [ApiCacheHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

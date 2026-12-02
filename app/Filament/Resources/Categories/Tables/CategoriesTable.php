@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Categories\Tables;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\Category;
+use App\Support\CatalogCache;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -41,6 +42,8 @@ class CategoriesTable
                 ])
                 ->defaultSort('sort_order')
                 ->reorderable('sort_order')
+                // Reordering writes through the query builder (no model events).
+                ->afterReordering(fn () => app(CatalogCache::class)->bump())
                 ->filters([
                     TernaryFilter::make('is_active')
                         ->label('Status')

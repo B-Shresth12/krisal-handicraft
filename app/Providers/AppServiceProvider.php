@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\Collection;
+use App\Models\CollectionProduct;
 use App\Models\Product;
+use App\Models\ProductColor;
+use App\Models\ProductImage;
 use App\Models\ProductionPartner;
+use App\Models\ProductSize;
+use App\Models\ProductSpecification;
+use App\Models\Review;
 use App\Models\ShippingMethod;
 use App\Models\ShippingZone;
 use App\Models\StoreSetting;
@@ -55,9 +63,19 @@ class AppServiceProvider extends ServiceProvider
         // Manual stock edits in the admin are logged as stock movements.
         Product::observe(ProductObserver::class);
 
-        // The cached /bootstrap body follows changes to storefront content
-        // and shipping configuration.
+        // Every model that feeds a cached public endpoint (CatalogCache) bumps
+        // the catalog version when it changes. Writes that bypass model events
+        // bump explicitly: StockService::adjustMany and Filament reordering.
         foreach ([
+            Product::class,
+            ProductImage::class,
+            ProductColor::class,
+            ProductSize::class,
+            ProductSpecification::class,
+            Category::class,
+            Collection::class,
+            CollectionProduct::class,
+            Review::class,
             StoreSetting::class,
             TeamMember::class,
             ProductionPartner::class,

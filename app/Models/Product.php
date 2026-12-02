@@ -70,7 +70,7 @@ class Product extends Model
 
     public function collections(): BelongsToMany
     {
-        return $this->belongsToMany(Collection::class);
+        return $this->belongsToMany(Collection::class)->using(CollectionProduct::class);
     }
 
     public function images(): HasMany

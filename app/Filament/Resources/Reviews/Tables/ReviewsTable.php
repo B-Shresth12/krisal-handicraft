@@ -7,6 +7,7 @@ use App\Enums\ReviewStatus;
 use App\Filament\Resources\Reviews\ReviewResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\Review;
+use App\Support\CatalogCache;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -71,6 +72,8 @@ class ReviewsTable
                 ])
                 ->defaultSort('sort_order')
                 ->reorderable('sort_order')
+                // Reordering writes through the query builder (no model events).
+                ->afterReordering(fn () => app(CatalogCache::class)->bump())
                 ->filters([
                     SelectFilter::make('status')
                         ->options(ReviewStatus::class),
