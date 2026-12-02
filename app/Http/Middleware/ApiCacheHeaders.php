@@ -19,7 +19,7 @@ class ApiCacheHeaders
         $response = $next($request);
 
         if ($request->isMethodCacheable() && $response->getStatusCode() === 200 && $response->headers->has('ETag')) {
-            $response->headers->set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+            $response->headers->set('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=60');
             $response->isNotModified($request); // becomes an empty 304 when the ETag matches
 
             return $response;

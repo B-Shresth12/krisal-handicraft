@@ -16,12 +16,13 @@ class CustomerForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Section::make('Customer')
                             ->description('Contact details used for order notifications and delivery.')
                             ->columns(2)
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->schema([
                                 TextInput::make('name')
                                     ->required()

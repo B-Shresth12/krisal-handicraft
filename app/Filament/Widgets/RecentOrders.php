@@ -15,6 +15,9 @@ class RecentOrders extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    // Five-row queries: render with the page instead of an empty box first.
+    protected static bool $isLazy = false;
+
     public function table(Table $table): Table
     {
         return $table

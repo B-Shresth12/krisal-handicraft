@@ -19,11 +19,12 @@ class ReviewForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Section::make('Review')
                             ->columns(2)
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->schema([
                                 Select::make('product_id')
                                     ->label('Product')

@@ -45,8 +45,6 @@ class ProductResource extends JsonResource
 
         $payload = [
             'id' => $product->public_id,
-            'etsyListingId' => $product->etsy_listing_id,
-            'etsyUrl' => $product->etsy_url,
             'slug' => $product->slug,
             'name' => $product->name,
             'category' => $product->category?->name ?? '',
@@ -74,8 +72,6 @@ class ProductResource extends JsonResource
         ];
 
         return $this->withoutNulls($payload, [
-            'etsyListingId',
-            'etsyUrl',
             'originalPrice',
             'originalPriceNpr',
         ]);

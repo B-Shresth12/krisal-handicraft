@@ -57,11 +57,11 @@ To add a model that feeds a public endpoint, add it to the observer list in `App
 
 ### HTTP: `App\Http\Middleware\ApiCacheHeaders`
 
-- Responses with an ETag (the cached endpoints) get `Cache-Control: public, max-age=60, stale-while-revalidate=300`. A matching `If-None-Match` returns an empty 304.
+- Responses with an ETag (the cached endpoints) get `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`. A matching `If-None-Match` returns an empty 304.
 - `/bootstrap` and `/shipping/methods` add `Vary: CF-IPCountry`.
 - Everything else gets `Cache-Control: no-store, private` and `Vary: Authorization, X-Guest-Token`.
 
-The server cache is never stale. Browsers and CDNs may show an admin change up to 60 seconds late (plus the stale-while-revalidate window).
+The server cache is never stale. Browsers revalidate every request (a cheap 304 when nothing changed), so they see admin changes immediately; a CDN may serve a response for up to 60 seconds.
 
 ## Measuring
 

@@ -1,0 +1,15 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* Warm off-white page behind white cards, matching the storefront's beige. */
+html:not(.dark) .fi-body {
+    background-color: #faf7f2;
+}
+
+/* The uploaded logo has white lettering; render it dark on light backgrounds. */
+.fi-logo-light {
+    filter: brightness(0);
+    opacity: 0.85;
+}

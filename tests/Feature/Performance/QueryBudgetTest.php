@@ -141,7 +141,7 @@ class QueryBudgetTest extends TestCase
     public function test_the_product_contract_is_unchanged(): void
     {
         $this->buildCatalog(1);
-        Product::query()->update(['compare_at_price' => null, 'compare_at_price_npr' => null, 'etsy_listing_id' => null, 'etsy_url' => null]);
+        Product::query()->update(['compare_at_price' => null, 'compare_at_price_npr' => null]);
 
         $product = $this->getJson('/api/v1/products')->assertOk()->json('products.0');
 
@@ -152,9 +152,9 @@ class QueryBudgetTest extends TestCase
         ], array_keys($product));
 
         // Optional keys appear only when set (and the cache was bumped by the update).
-        Product::query()->first()->update(['compare_at_price' => 99, 'etsy_listing_id' => '123', 'etsy_url' => 'https://www.etsy.com/listing/123']);
+        Product::query()->first()->update(['compare_at_price' => 99]);
         $keys = array_keys($this->getJson('/api/v1/products')->json('products.0'));
-        $this->assertSame(['id', 'etsyListingId', 'etsyUrl', 'slug', 'name', 'category', 'categorySlug', 'price', 'originalPrice', 'priceNpr', 'originalPriceNpr'], array_slice($keys, 0, 11));
+        $this->assertSame(['id', 'slug', 'name', 'category', 'categorySlug', 'price', 'originalPrice', 'priceNpr', 'originalPriceNpr'], array_slice($keys, 0, 9));
 
         $this->assertSame(['products', 'total', 'source'], array_keys($this->getJson('/api/v1/products')->json()));
         $this->assertSame(['products', 'total', 'meta', 'source'], array_keys($this->getJson('/api/v1/products?page=1')->json()));

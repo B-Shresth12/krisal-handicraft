@@ -10,7 +10,7 @@ GET {{base}}/products?category=chakra-set&inStockOnly=true&sort=price_asc&limit=
 Accept: application/json
 
 ### Products by ids (wishlist order)
-GET {{base}}/products?ids=4491026831,1234567890
+GET {{base}}/products?ids=kh-00001,kh-00002
 Accept: application/json
 
 ### Featured / bestsellers / new arrivals
@@ -26,11 +26,11 @@ GET {{base}}/products/new-arrivals?limit=4
 Accept: application/json
 
 ### Single product (id or slug)
-GET {{base}}/products/4491026831
+GET {{base}}/products/kh-00001
 Accept: application/json
 
 ### Related products
-GET {{base}}/products/4491026831/related?limit=4
+GET {{base}}/products/kh-00001/related?limit=4
 Accept: application/json
 
 ### Categories
@@ -71,7 +71,7 @@ Content-Type: application/json
 
 {
   "items": [
-    { "lineId": "4491026831_default_standard", "productId": "4491026831", "color": "", "size": "", "quantity": 1, "addedAt": 1763400000000 }
+    { "lineId": "kh-00001_default_standard", "productId": "kh-00001", "color": "", "size": "", "quantity": 1, "addedAt": 1763400000000 }
   ],
   "couponCode": "KRISAL10",
   "deliveryMethod": "standard",
@@ -85,7 +85,7 @@ Content-Type: application/json
 Idempotency-Key: 2f1b6c1e-0b55-4a39-9c1f-0d8f8f4c9a11
 
 {
-  "items": [ { "productId": "4491026831", "color": "", "size": "", "quantity": 1 } ],
+  "items": [ { "productId": "kh-00001", "color": "", "size": "", "quantity": 1 } ],
   "couponCode": "KRISAL10",
   "deliveryMethod": "standard",
   "paymentMethod": "cod",
@@ -232,7 +232,7 @@ Accept: application/json
 Content-Type: application/json
 X-Guest-Token: {{guest}}
 
-{ "productId": "4491026831", "color": "", "size": "", "quantity": 1 }
+{ "productId": "kh-00001", "color": "", "size": "", "quantity": 1 }
 
 ###
 PATCH {{base}}/cart/items
@@ -240,10 +240,10 @@ Accept: application/json
 Content-Type: application/json
 X-Guest-Token: {{guest}}
 
-{ "lineId": "4491026831_default_standard", "quantity": 2 }
+{ "lineId": "kh-00001_default_standard", "quantity": 2 }
 
 ###
-DELETE {{base}}/cart/items?lineId=4491026831_default_standard
+DELETE {{base}}/cart/items?lineId=kh-00001_default_standard
 Accept: application/json
 X-Guest-Token: {{guest}}
 
@@ -274,7 +274,7 @@ Accept: application/json
 Content-Type: application/json
 X-Guest-Token: {{guest}}
 
-{ "items": [ { "productId": "4491026831", "quantity": 1 } ] }
+{ "items": [ { "productId": "kh-00001", "quantity": 1 } ] }
 
 ###
 DELETE {{base}}/cart
@@ -304,10 +304,10 @@ Accept: application/json
 Content-Type: application/json
 X-Guest-Token: {{guest}}
 
-{ "productId": "4491026831" }
+{ "productId": "kh-00001" }
 
 ###
-DELETE {{base}}/wishlist/items/4491026831
+DELETE {{base}}/wishlist/items/kh-00001
 Accept: application/json
 X-Guest-Token: {{guest}}
 
@@ -317,7 +317,7 @@ Accept: application/json
 Content-Type: application/json
 X-Guest-Token: {{guest}}
 
-{ "ids": ["4491026831"] }
+{ "ids": ["kh-00001"] }
 
 ###
 DELETE {{base}}/wishlist
@@ -357,11 +357,11 @@ Accept: application/json
 Authorization: Bearer {{token}}
 
 ### Reviews
-GET {{base}}/products/4491026831/reviews?page=1&perPage=10
+GET {{base}}/products/kh-00001/reviews?page=1&perPage=10
 Accept: application/json
 
 ###
-POST {{base}}/products/4491026831/reviews
+POST {{base}}/products/kh-00001/reviews
 Accept: application/json
 Content-Type: application/json
 Authorization: Bearer {{token}}

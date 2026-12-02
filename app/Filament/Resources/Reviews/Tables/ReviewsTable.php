@@ -137,7 +137,7 @@ class ReviewsTable
                 ]),
             'Search reviews…',
             'No reviews yet',
-            'Reviews imported from Etsy or left by storefront customers will appear here.',
+            'Imported reviews and reviews left by storefront customers will appear here.',
             [CreateAction::make()],
         );
     }

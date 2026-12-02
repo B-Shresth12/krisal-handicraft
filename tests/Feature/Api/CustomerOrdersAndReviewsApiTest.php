@@ -33,7 +33,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
             'code' => 'standard', 'price' => 15, 'free_threshold' => 100,
         ]);
 
-        $this->product = Product::factory()->create(['public_id' => '4491026831', 'price' => 40, 'stock_quantity' => 10, 'name' => 'Octave Bowl']);
+        $this->product = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 40, 'stock_quantity' => 10, 'name' => 'Octave Bowl']);
     }
 
     private function bearer(Customer $customer): array
@@ -44,7 +44,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
     private function placeOrder(array $auth, int $quantity = 2, ?string $coupon = null): string
     {
         return $this->postJson('/api/v1/orders', [
-            'items' => [['productId' => '4491026831', 'quantity' => $quantity]],
+            'items' => [['productId' => 'kh-00001', 'quantity' => $quantity]],
             'couponCode' => $coupon,
             'paymentMethod' => 'cod',
             'currency' => 'NPR',
@@ -64,7 +64,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
         $this->getJson('/api/v1/me/orders', $auth)->assertForbidden()->assertExactJson([
             'message' => 'Please verify your email to view your orders.', 'code' => 'email_unverified', 'source' => 'LARAVEL_API',
         ]);
-        $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)
+        $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)
             ->assertForbidden()->assertJsonPath('code', 'email_unverified');
         $this->getJson('/api/v1/me/orders')->assertUnauthorized();
     }
@@ -147,10 +147,10 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
         $customer = Customer::factory()->registered()->create(['name' => 'Bijay Kumar Shrestha']);
         $auth = $this->bearer($customer);
 
-        $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 6, 'comment' => '<b>short</b>'], $auth)
+        $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 6, 'comment' => '<b>short</b>'], $auth)
             ->assertStatus(422)->assertJsonStructure(['errors' => ['rating', 'comment']]);
 
-        $response = $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 5, 'comment' => '  <script>x</script>Beautiful <b>tone</b>, love it  '], $auth)
+        $response = $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 5, 'comment' => '  <script>x</script>Beautiful <b>tone</b>, love it  '], $auth)
             ->assertCreated();
 
         $response->assertExactJsonStructure(['review' => ['id', 'author', 'date', 'rating', 'comment', 'productTitle', 'status'], 'message', 'source'])
@@ -165,7 +165,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
         $this->assertSame('storefront', $review->source->value);
         $this->assertSame($customer->id, $review->customer_id);
 
-        $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 4, 'comment' => 'Second thoughts here'], $auth)
+        $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 4, 'comment' => 'Second thoughts here'], $auth)
             ->assertStatus(422)->assertJsonStructure(['errors' => ['review']]);
         $this->postJson('/api/v1/products/missing/reviews', ['rating' => 4, 'comment' => 'Second thoughts here'], $auth)->assertNotFound();
 
@@ -182,7 +182,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
 
         Review::factory()->create(['product_id' => $this->product->id, 'rating' => 1, 'status' => ReviewStatus::Pending]);
 
-        $response = $this->getJson('/api/v1/products/4491026831/reviews?perPage=2')->assertOk();
+        $response = $this->getJson('/api/v1/products/kh-00001/reviews?perPage=2')->assertOk();
         $response->assertExactJsonStructure([
             'reviews' => ['*' => ['id', 'author', 'date', 'rating', 'comment', 'productTitle']],
             'meta' => ['currentPage', 'lastPage', 'perPage', 'total'],
@@ -207,11 +207,11 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
         config(['shop.reviews_require_purchase' => true]);
         $auth = $this->bearer(Customer::factory()->registered()->create());
 
-        $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)
+        $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)
             ->assertStatus(422)->assertJsonStructure(['errors' => ['review']]);
 
         $this->placeOrder($auth);
 
-        $this->postJson('/api/v1/products/4491026831/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)->assertCreated();
+        $this->postJson('/api/v1/products/kh-00001/reviews', ['rating' => 5, 'comment' => 'Wonderful bowl'], $auth)->assertCreated();
     }
 }

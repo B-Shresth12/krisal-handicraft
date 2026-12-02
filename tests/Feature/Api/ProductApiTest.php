@@ -20,8 +20,6 @@ class ProductApiTest extends TestCase
     {
         $keys = [
             'id',
-            'etsyListingId',
-            'etsyUrl',
             'slug',
             'name',
             'category',
@@ -50,7 +48,7 @@ class ProductApiTest extends TestCase
             return $keys;
         }
 
-        return array_values(array_diff($keys, ['etsyListingId', 'etsyUrl', 'originalPrice', 'originalPriceNpr']));
+        return array_values(array_diff($keys, ['originalPrice', 'originalPriceNpr']));
     }
 
     private function makeProduct(array $attributes = []): Product
@@ -62,7 +60,7 @@ class ProductApiTest extends TestCase
 
         $product = Product::factory()->create([
             'category_id' => $category->id,
-            'public_id' => '4491026831',
+            'public_id' => 'kh-00001',
             'slug' => 'full-moon-chakra-set',
             'name' => 'Full Moon Chakra Singing Bowl Set',
             'price' => 902.99,
@@ -72,8 +70,6 @@ class ProductApiTest extends TestCase
             'review_count' => 12,
             'is_bestseller' => true,
             'is_new_arrival' => false,
-            'etsy_listing_id' => '4491026831',
-            'etsy_url' => 'https://www.etsy.com/listing/4491026831',
             ...$attributes,
         ]);
 
@@ -118,8 +114,7 @@ class ProductApiTest extends TestCase
 
         $this->assertSame($this->productKeys(), array_keys($payload));
 
-        $this->assertSame('4491026831', $payload['id']);
-        $this->assertSame('4491026831', $payload['etsyListingId']);
+        $this->assertSame('kh-00001', $payload['id']);
         $this->assertSame('full-moon-chakra-set', $payload['slug']);
         $this->assertSame('Chakra Sets', $payload['category']);
         $this->assertSame('chakra-set', $payload['categorySlug']);
@@ -152,8 +147,6 @@ class ProductApiTest extends TestCase
     {
         $product = $this->makeProduct([
             'compare_at_price' => null,
-            'etsy_listing_id' => null,
-            'etsy_url' => null,
         ]);
 
         $payload = $this->getJson('/api/v1/products/'.$product->public_id)
@@ -182,11 +175,11 @@ class ProductApiTest extends TestCase
 
         $this->getJson('/api/v1/products/'.$product->public_id)
             ->assertOk()
-            ->assertJsonPath('product.id', '4491026831');
+            ->assertJsonPath('product.id', 'kh-00001');
 
         $this->getJson('/api/v1/products/'.$product->slug)
             ->assertOk()
-            ->assertJsonPath('product.id', '4491026831');
+            ->assertJsonPath('product.id', 'kh-00001');
     }
 
     public function test_unknown_product_returns_the_contract_404_body(): void

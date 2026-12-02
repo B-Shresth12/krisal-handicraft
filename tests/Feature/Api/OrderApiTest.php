@@ -30,14 +30,14 @@ class OrderApiTest extends TestCase
             'free_threshold' => 100,
         ]);
 
-        $this->product = Product::factory()->create(['public_id' => '4491026831', 'price' => 902.99, 'stock_quantity' => 5]);
+        $this->product = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 902.99, 'stock_quantity' => 5]);
         $this->product->colors()->create(['name' => 'Full Moon Bronze Patina', 'hex' => '#A87C4F', 'sort_order' => 1]);
     }
 
     private function payload(array $overrides = []): array
     {
         return array_replace_recursive([
-            'items' => [['productId' => '4491026831', 'color' => 'Full Moon Bronze Patina', 'size' => '', 'quantity' => 1]],
+            'items' => [['productId' => 'kh-00001', 'color' => 'Full Moon Bronze Patina', 'size' => '', 'quantity' => 1]],
             'deliveryMethod' => 'standard',
             'paymentMethod' => 'cod',
             'currency' => 'NPR',
@@ -73,7 +73,7 @@ class OrderApiTest extends TestCase
 
         $year = now()->year;
         $response->assertJsonPath('order.orderReference', "KRISAL-{$year}-00001")
-            ->assertJsonPath('order.items.0.lineId', '4491026831_full moon bronze patina_standard')
+            ->assertJsonPath('order.items.0.lineId', 'kh-00001_full moon bronze patina_standard')
             ->assertJsonPath('order.totals.total', 902.99)
             ->assertJsonPath('order.totalsNpr.total', 121904)
             ->assertJsonPath('order.status', 'Order Placed — Hand-Packed in Kathmandu Atelier')
@@ -118,6 +118,15 @@ class OrderApiTest extends TestCase
                 'paymentMethod', 'shippingAddress.email', 'shippingAddress.country',
                 'billingAddress.fullName', 'billingAddress.address', 'billingAddress.city',
             ], 'source']);
+    }
+
+    public function test_only_cash_on_delivery_is_accepted_for_now(): void
+    {
+        foreach (['fonepay', 'card'] as $method) {
+            $this->postJson('/api/v1/orders', $this->payload(['paymentMethod' => $method]))
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['paymentMethod']);
+        }
     }
 
     public function test_an_invalid_coupon_is_a_422_on_coupon_code(): void

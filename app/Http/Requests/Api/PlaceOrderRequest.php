@@ -47,7 +47,7 @@ class PlaceOrderRequest extends FormRequest
 
             'couponCode' => ['nullable', 'string', 'max:100'],
             'deliveryMethod' => ['nullable', 'string', 'max:100'],
-            'paymentMethod' => ['required', Rule::enum(PaymentMethod::class)],
+            'paymentMethod' => ['required', Rule::enum(PaymentMethod::class)->only(PaymentMethod::enabled())],
             'currency' => ['required', Rule::in(['USD', 'NPR'])],
             'useShippingForBilling' => ['required', 'boolean'],
 

@@ -17,6 +17,9 @@ class BestSellingProducts extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    // Five-row queries: render with the page instead of an empty box first.
+    protected static bool $isLazy = false;
+
     public function table(Table $table): Table
     {
         return $table
@@ -40,6 +43,7 @@ class BestSellingProducts extends TableWidget
                 TextColumn::make('name')
                     ->label('Product')
                     ->weight('medium')
+                    ->wrap()
                     ->url(fn (Product $record): string => ProductResource::getUrl('edit', ['record' => $record])),
                 TextColumn::make('units_sold')
                     ->label('Units sold')

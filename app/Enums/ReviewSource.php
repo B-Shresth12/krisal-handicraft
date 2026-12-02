@@ -7,13 +7,13 @@ use Filament\Support\Contracts\HasLabel;
 
 enum ReviewSource: string implements HasColor, HasLabel
 {
-    case Etsy = 'etsy';
+    case Imported = 'imported';
     case Storefront = 'storefront';
 
     public function getLabel(): string
     {
         return match ($this) {
-            self::Etsy => 'Etsy',
+            self::Imported => 'Imported',
             self::Storefront => 'Storefront',
         };
     }
@@ -21,7 +21,7 @@ enum ReviewSource: string implements HasColor, HasLabel
     public function getColor(): string
     {
         return match ($this) {
-            self::Etsy => 'warning',
+            self::Imported => 'warning',
             self::Storefront => 'info',
         };
     }

@@ -11,6 +11,10 @@ class RevenueChart extends ChartWidget
 {
     protected static ?int $sort = 1;
 
+    protected int|string|array $columnSpan = 'full';
+
+    protected ?string $maxHeight = '280px';
+
     protected ?string $heading = 'Revenue · last 30 days';
 
     protected ?string $description = 'Orders that were not cancelled, grouped by placement date.';
@@ -45,7 +49,7 @@ class RevenueChart extends ChartWidget
 
         $totals = Order::query()
             ->where('status', '!=', OrderStatus::Cancelled->value)
-            ->whereDate('placed_at', '>=', $start)
+            ->where('placed_at', '>=', $start)
             ->selectRaw("DATE(placed_at) as order_day, SUM({$column}) as total")
             ->groupBy('order_day')
             ->pluck('total', 'order_day');

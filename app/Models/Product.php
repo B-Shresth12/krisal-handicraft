@@ -29,8 +29,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'stock_quantity',
     'rating',
     'review_count',
-    'etsy_listing_id',
-    'etsy_url',
     'is_bestseller',
     'is_new_arrival',
     'is_active',
@@ -40,6 +38,20 @@ class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * Next storefront id in the `kh-00001` sequence (lowercase: cart line ids lowercase the product id).
+     */
+    public static function nextPublicId(): string
+    {
+        $highest = static::withTrashed()
+            ->where('public_id', 'like', 'kh-%')
+            ->pluck('public_id')
+            ->map(fn (string $id): int => (int) substr($id, 3))
+            ->max() ?? 0;
+
+        return sprintf('kh-%05d', $highest + 1);
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -10,6 +10,7 @@ use App\Filament\Support\TableDefaults;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\CatalogCache;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -21,6 +22,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -53,11 +55,13 @@ class ProductsTable
                     TextColumn::make('name')
                         ->searchable()
                         ->sortable()
-                        ->weight('medium'),
+                        ->weight('medium')
+                        ->wrap(),
                     TextColumn::make('category.name')
                         ->label('Category')
                         ->searchable()
-                        ->sortable(),
+                        ->sortable()
+                        ->toggleable(),
                     TextColumn::make('price')
                         ->label('Price (USD)')
                         ->money(Currency::Usd->value)
@@ -92,13 +96,20 @@ class ProductsTable
                         }),
                     ToggleColumn::make('is_active')
                         ->label('Active')
-                        ->disabled(fn (Product $record): bool => $record->trashed()),
+                        // A product cannot go live without an image (same rule as the form).
+                        ->disabled(fn (Product $record): bool => $record->trashed()
+                            || (! $record->is_active && $record->primaryImage === null))
+                        ->tooltip(fn (Product $record): ?string => ! $record->is_active && $record->primaryImage === null
+                            ? 'Add an image before activating'
+                            : null),
                     ToggleColumn::make('is_bestseller')
                         ->label('Bestseller')
-                        ->disabled(fn (Product $record): bool => $record->trashed()),
+                        ->disabled(fn (Product $record): bool => $record->trashed())
+                        ->toggleable(isToggledHiddenByDefault: true),
                     ToggleColumn::make('is_new_arrival')
                         ->label('New')
-                        ->disabled(fn (Product $record): bool => $record->trashed()),
+                        ->disabled(fn (Product $record): bool => $record->trashed())
+                        ->toggleable(isToggledHiddenByDefault: true),
                     TextColumn::make('collections_count')
                         ->counts('collections')
                         ->label('Collections')
@@ -172,21 +183,31 @@ class ProductsTable
                 ])
                 ->recordUrl(fn (Product $record): string => ProductResource::getUrl('edit', ['record' => $record]))
                 ->recordActions([
-                    EditAction::make(),
-                    DuplicateProductAction::make(),
-                    DeleteAction::make(),
-                    RestoreAction::make(),
-                    ForceDeleteAction::make(),
+                    ActionGroup::make([
+                        EditAction::make(),
+                        DuplicateProductAction::make(),
+                        DeleteAction::make(),
+                        RestoreAction::make(),
+                        ForceDeleteAction::make(),
+                    ]),
                 ])
                 ->toolbarActions([
                     BulkActionGroup::make([
                         BulkAction::make('activate')
                             ->label('Activate')
                             ->icon(Heroicon::OutlinedCheckCircle)
-                            ->action(fn (Collection $records) => $records->each(
-                                fn (Product $record) => $record->update(['is_active' => true]),
-                            ))
-                            ->successNotificationTitle('Products activated')
+                            ->action(function (Collection $records): void {
+                                $records->loadMissing('primaryImage');
+                                [$ready, $skipped] = $records->partition(fn (Product $record): bool => $record->primaryImage !== null);
+
+                                $ready->each(fn (Product $record) => $record->update(['is_active' => true]));
+
+                                Notification::make()
+                                    ->title($ready->count().' '.str('product')->plural($ready->count()).' activated')
+                                    ->body($skipped->isEmpty() ? null : $skipped->count().' skipped because they have no image.')
+                                    ->color($skipped->isEmpty() ? 'success' : 'warning')
+                                    ->send();
+                            })
                             ->deselectRecordsAfterCompletion(),
                         BulkAction::make('deactivate')
                             ->label('Deactivate')

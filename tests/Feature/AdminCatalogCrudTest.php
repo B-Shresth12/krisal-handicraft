@@ -168,7 +168,8 @@ class AdminCatalogCrudTest extends TestCase
 
     public function test_repeater_rows_can_be_reordered_and_deleted(): void
     {
-        $product = Product::factory()->create();
+        // Inactive: an active product would also need an image to save.
+        $product = Product::factory()->create(['is_active' => false]);
 
         $first = $product->colors()->create([
             'name' => 'Bronze',
@@ -245,9 +246,24 @@ class AdminCatalogCrudTest extends TestCase
         $this->assertTrue($copy->collections->contains($collection));
     }
 
-    public function test_etsy_count_columns_are_gone(): void
+    public function test_marketplace_reference_columns_are_gone(): void
     {
-        $this->assertFalse(Schema::hasColumn('categories', 'etsy_count'));
-        $this->assertFalse(Schema::hasColumn('collections', 'etsy_count'));
+        foreach ([
+            'categories' => ['etsy_count'],
+            'collections' => ['etsy_count'],
+            'products' => ['etsy_listing_id', 'etsy_url'],
+            'store_settings' => ['etsy_shop_name', 'etsy_url', 'etsy_shop_url', 'metric_on_etsy_since'],
+        ] as $table => $columns) {
+            foreach ($columns as $column) {
+                $this->assertFalse(Schema::hasColumn($table, $column), "{$table}.{$column}");
+            }
+        }
+    }
+
+    public function test_new_products_get_the_next_sequential_public_id(): void
+    {
+        Product::factory()->create(['public_id' => 'kh-00041']);
+
+        $this->assertSame('kh-00042', Product::nextPublicId());
     }
 }

@@ -31,7 +31,7 @@ class ServerCartApiTest extends TestCase
         ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'standard', 'price' => 15, 'free_threshold' => 100, 'sort_order' => 1]);
         ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'express', 'price' => 35, 'free_threshold' => null, 'sort_order' => 2]);
 
-        $this->bowl = Product::factory()->create(['public_id' => '4491026831', 'price' => 50, 'stock_quantity' => 5]);
+        $this->bowl = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 50, 'stock_quantity' => 5]);
         $this->bowl->colors()->create(['name' => 'Bronze', 'hex' => '#A87C4F', 'sort_order' => 1]);
         $this->bowl->sizes()->create(['label' => '4/5 inch Set', 'sort_order' => 1]);
     }
@@ -43,7 +43,7 @@ class ServerCartApiTest extends TestCase
 
     private function addBowl(array $headers, int $quantity = 1): TestResponse
     {
-        return $this->postJson('/api/v1/cart/items', ['productId' => '4491026831', 'color' => 'Bronze', 'size' => '4/5 inch Set', 'quantity' => $quantity], $headers);
+        return $this->postJson('/api/v1/cart/items', ['productId' => 'kh-00001', 'color' => 'Bronze', 'size' => '4/5 inch Set', 'quantity' => $quantity], $headers);
     }
 
     private function bearer(Customer $customer): array
@@ -68,7 +68,7 @@ class ServerCartApiTest extends TestCase
             ->assertJsonPath('itemCount', 0)->assertJsonPath('deliveryMethod', 'standard');
 
         $added = $this->addBowl($this->guest(), 2)->assertCreated();
-        $lineId = '4491026831_bronze_4/5 inch set';
+        $lineId = 'kh-00001_bronze_4/5 inch set';
         $added->assertJsonPath('items.0.lineId', $lineId)
             ->assertJsonPath('items.0.quantity', 2)
             ->assertJsonPath('itemCount', 2)
@@ -97,13 +97,13 @@ class ServerCartApiTest extends TestCase
         $this->postJson('/api/v1/cart/items', ['productId' => 'missing'], $this->guest())->assertNotFound()
             ->assertExactJson(['message' => 'Product not found.', 'source' => 'LARAVEL_API']);
 
-        $this->postJson('/api/v1/cart/items', ['productId' => '4491026831', 'color' => 'Silver', 'size' => '4/5 inch Set'], $this->guest())
+        $this->postJson('/api/v1/cart/items', ['productId' => 'kh-00001', 'color' => 'Silver', 'size' => '4/5 inch Set'], $this->guest())
             ->assertStatus(422)->assertJsonStructure(['errors' => ['color']]);
 
         $this->addBowl($this->guest(), 6)->assertStatus(409)
             ->assertJsonPath('code', 'insufficient_stock')
             ->assertJsonPath('issues.0.available', 5)
-            ->assertJsonPath('issues.0.lineId', '4491026831_bronze_4/5 inch set');
+            ->assertJsonPath('issues.0.lineId', 'kh-00001_bronze_4/5 inch set');
 
         Product::factory()->outOfStock()->create(['public_id' => 'empty']);
         $this->postJson('/api/v1/cart/items', ['productId' => 'empty'], $this->guest())->assertStatus(409)->assertJsonPath('code', 'out_of_stock');

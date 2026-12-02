@@ -69,8 +69,8 @@ class CatalogCacheTest extends TestCase
 
         $this->assertNotNull($etag);
         $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString('stale-while-revalidate=300', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=0, must-revalidate', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('s-maxage=60', (string) $response->headers->get('Cache-Control'));
 
         $notModified = $this->getJson('/api/v1/products', ['If-None-Match' => $etag]);
         $notModified->assertStatus(304);

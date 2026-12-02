@@ -20,14 +20,11 @@ class BootstrapApiTest extends TestCase
     {
         StoreSetting::current()->update([
             'brand_name' => 'Krisal Handicraft',
-            'etsy_shop_name' => 'FullMoonChakra',
             'tagline' => 'Handmade in the Himalayas, Made for Your Peace',
             'location' => 'Kathmandu, Bagmati Province, Nepal',
             'support_email' => 'support@krisalhandicraft.com',
-            'etsy_url' => 'https://fullmoonchakra.etsy.com',
-            'etsy_shop_url' => 'https://www.etsy.com/shop/FullMoonChakra',
-            'instagram_url' => 'https://instagram.com/fullmoon',
-            'facebook_url' => 'https://facebook.com/fullmoon',
+            'instagram_url' => 'https://instagram.com/krisalhandicraft',
+            'facebook_url' => 'https://facebook.com/krisalhandicraft',
             'hero_kicker' => 'Kathmandu, Nepal',
             'hero_title' => 'Handmade in the Himalayas',
             'hero_subtitle' => 'Authentic Tibetan singing bowls',
@@ -50,8 +47,7 @@ class BootstrapApiTest extends TestCase
             'metric_review_count' => 12,
             'metric_sales_count' => 27,
             'metric_admirers_count' => 43,
-            'metric_on_etsy_since' => '2026',
-            'metric_tenure_label' => '10 months on Etsy',
+            'metric_tenure_label' => '30+ years of family craft',
             'metric_total_listings_count' => 139,
         ]);
 
@@ -93,7 +89,6 @@ class BootstrapApiTest extends TestCase
         $response->assertJsonPath('source', 'LARAVEL_API');
         $response->assertJsonPath('store.brandName', 'Krisal Handicraft');
         $response->assertJsonPath('store.currency', 'USD');
-        $response->assertJsonPath('store.metrics.onEtsySince', '2026');
         $response->assertJsonPath('store.metrics.totalListingsCount', 139);
         $response->assertJsonPath('store.promotion.announcementDate', '07 Jan, 2026');
         $response->assertJsonPath('store.brandAssets.logoPath', Storage::disk('public')->url('branding/logo.jpg'));
@@ -101,15 +96,14 @@ class BootstrapApiTest extends TestCase
         $response->assertJsonPath('store.about.storyParagraphs', ['First paragraph.', 'Second paragraph.']);
         $response->assertJsonPath('store.about.teamMembers.0.name', 'Dinesh Ghale');
         $response->assertJsonPath('store.about.productionPartners.0.name', 'Nepalese Arts & Craft Export');
-        $response->assertJsonPath('store.contact.socialLinks.instagram', 'https://instagram.com/fullmoon');
+        $response->assertJsonPath('store.contact.socialLinks.instagram', 'https://instagram.com/krisalhandicraft');
         $response->assertJsonPath('currency.base', 'USD');
         $response->assertJsonPath('currency.usdToNprRate', 135);
         $response->assertJsonPath('currency.detectedCountry', null);
         $response->assertJsonPath('currency.suggested', 'USD');
         $response->assertJsonPath('shippingMethods.0.id', 'standard');
         $response->assertJsonPath('paymentMethods.0.id', 'cod');
-        $response->assertJsonPath('paymentMethods.1.id', 'fonepay');
-        $response->assertJsonPath('paymentMethods.2.id', 'card');
+        $response->assertJsonCount(1, 'paymentMethods');
 
         $payload = $response->json();
 
@@ -119,12 +113,9 @@ class BootstrapApiTest extends TestCase
         );
         $this->assertSame([
             'brandName',
-            'etsyShopName',
             'tagline',
             'location',
             'currency',
-            'etsyUrl',
-            'etsyShopUrl',
             'metrics',
             'promotion',
             'brandAssets',
@@ -192,6 +183,6 @@ class BootstrapApiTest extends TestCase
         $this->assertSame([], $payload['store']['about']['productionPartners']);
         $this->assertSame(0, $payload['store']['metrics']['reviewCount']);
         $this->assertSame([], $payload['shippingMethods']);
-        $this->assertCount(3, $payload['paymentMethods']);
+        $this->assertCount(1, $payload['paymentMethods']);
     }
 }

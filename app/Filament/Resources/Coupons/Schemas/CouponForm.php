@@ -22,12 +22,13 @@ class CouponForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Section::make('Coupon')
                             ->description('Codes are stored uppercase and matched case-insensitively at checkout.')
                             ->columns(2)
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->schema([
                                 TextInput::make('code')
                                     ->required()
@@ -102,14 +103,13 @@ class CouponForm
                                             ->numeric()
                                             ->integer()
                                             ->minValue(1),
+                                        // Counted by checkout; never written from this form so a save
+                                        // cannot overwrite redemptions made while the page was open.
                                         TextInput::make('used_count')
                                             ->label('Times used')
-                                            ->numeric()
-                                            ->integer()
-                                            ->minValue(0)
-                                            ->default(0)
                                             ->disabled()
-                                            ->dehydrated(),
+                                            ->dehydrated(false)
+                                            ->hiddenOn('create'),
                                     ]),
                             ]),
                     ]),

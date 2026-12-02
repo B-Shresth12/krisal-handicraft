@@ -65,7 +65,7 @@ Switching store needs no code change: `CACHE_STORE=redis` plus `REDIS_*`. The ve
 
 ## HTTP caching and CDN
 
-- Public catalog responses carry an `ETag` and `Cache-Control: public, max-age=60, stale-while-revalidate=300`; a matching `If-None-Match` gets an empty `304`. A CDN (e.g. Cloudflare with "Respect existing headers") can serve them for up to a minute.
+- Public catalog responses carry an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; a matching `If-None-Match` gets an empty `304`. A CDN (e.g. Cloudflare with "Respect existing headers") can serve them for up to a minute (`s-maxage`); browsers always revalidate.
 - `/bootstrap` and `/shipping/methods` send `Vary: CF-IPCountry`. The CDN must include that header in its cache key, or serve those two paths uncached.
 - Everything else (cart, wishlist, account, orders, all writes) is `Cache-Control: no-store, private` with `Vary: Authorization, X-Guest-Token`. Never configure the CDN to cache those paths.
 - CORS preflights are cached by browsers for a day (`max_age` 86400 in `config/cors.php`).

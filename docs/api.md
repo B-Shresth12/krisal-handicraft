@@ -8,7 +8,7 @@ Conventions:
 - "Omitted when empty" keys are left out, never `null`. Arrays are always present; `specifications` is always an object (`{}` when empty).
 - Image URLs are absolute (built on `APP_URL`). Only active, non-deleted products/categories/collections are exposed.
 - CORS: origins from `FRONTEND_URLS`, methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With, Authorization, X-Guest-Token`, no credentials; preflights cached for 24 h.
-- HTTP caching: public catalog GETs (products, categories, collections, reviews, shipping methods, bootstrap) send an `ETag` and `Cache-Control: public, max-age=60, stale-while-revalidate=300`; send `If-None-Match` to get an empty `304`. `/bootstrap` and `/shipping/methods` add `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
+- HTTP caching: public catalog GETs (products, categories, collections, reviews, shipping methods, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. `/bootstrap` and `/shipping/methods` add `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
 - Rate limits (per IP): all routes 120/min; `POST /orders` 10/min; `POST /newsletter/subscribe` 5/min; `GET /orders/{reference}` 20/min.
 
 ## Errors
@@ -31,9 +31,7 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
 
 ```json
 {
-  "id": "4491026831",
-  "etsyListingId": "4491026831",
-  "etsyUrl": "https://www.etsy.com/listing/4491026831/full-moon-chakra-singing-bowl-set-tuned",
+  "id": "kh-00001",
   "slug": "full-moon-chakra-singing-bowl-set-tuned-cdefgab",
   "name": "Full Moon Chakra Singing Bowl Set – Tuned CDEFGAB, Handmade Nepal Meditation Healing",
   "category": "Chakra Sets",
@@ -59,7 +57,7 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
 }
 ```
 
-`etsyListingId`, `etsyUrl`, `originalPrice`, `originalPriceNpr` are omitted when null. `image` is `""` when there are no images. `stockStatus` is `in_stock | low_stock | out_of_stock`.
+`originalPrice`, `originalPriceNpr` are omitted when null. `image` is `""` when there are no images. `stockStatus` is `in_stock | low_stock | out_of_stock`.
 
 ## Catalog
 
@@ -153,13 +151,10 @@ Cached 60 s per detected country; invalidated when store settings, team members,
 {
   "store": {
     "brandName": "Krisal Handicraft",
-    "etsyShopName": "FullMoonChakra",
     "tagline": "Handmade in the Himalayas, Made for Your Peace",
     "location": "Kathmandu, Bagmati Province, Nepal",
     "currency": "USD",
-    "etsyUrl": "https://fullmoonchakra.etsy.com",
-    "etsyShopUrl": "https://www.etsy.com/shop/FullMoonChakra?etsrc=sdt",
-    "metrics": { "rating": 4.5, "reviewCount": 12, "salesCount": 27, "admirersCount": 43, "onEtsySince": "2026", "tenureLabel": "10 months on Etsy", "totalListingsCount": 139 },
+    "metrics": { "rating": 4.5, "reviewCount": 12, "salesCount": 27, "admirersCount": 43, "tenureLabel": "30+ years of family craft", "totalListingsCount": 139 },
     "promotion": { "bannerHeadline": "30% Off · Free Worldwide Delivery", "announcementDate": "07 Jan, 2026", "announcementTitle": "Grab the Discount Now", "announcementText": "...", "shippingHighlight": "Free delivery available across listed items" },
     "brandAssets": { "logoPath": "https://api.example.com/storage/branding/logo.jpg", "heroImage": "https://...", "workshopImage": "https://..." },
     "hero": {
@@ -174,7 +169,7 @@ Cached 60 s per detected country; invalidated when store settings, team members,
       "teamMembers": [{ "name": "Dinesh Ghale", "role": "Owner", "bio": "..." }],
       "productionPartners": [{ "name": "Nepalese Arts & Craft Export", "location": "Kathmandu, Nepal", "description": "..." }]
     },
-    "contact": { "location": "...", "email": "support@krisalhandicraft.com", "etsyShopUrl": "...", "socialLinks": { "instagram": "...", "facebook": "..." } }
+    "contact": { "location": "...", "email": "support@krisalhandicraft.com", "socialLinks": { "instagram": "...", "facebook": "..." } }
   },
   "currency": { "base": "USD", "usdToNprRate": 135, "detectedCountry": "NP", "suggested": "NPR" },
   "shippingMethods": [
@@ -218,7 +213,7 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
 ```json
 {
   "items": [
-    { "lineId": "4491026831_full moon bronze patina_complete 7-bowl set (4–9 inch)", "productId": "4491026831",
+    { "lineId": "kh-00001_full moon bronze patina_complete 7-bowl set (4–9 inch)", "productId": "kh-00001",
       "color": "Full Moon Bronze Patina", "size": "Complete 7-Bowl Set (4–9 inch)", "quantity": 1, "addedAt": 1763400000000 }
   ],
   "couponCode": "KRISAL10",
@@ -231,8 +226,8 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
 {
   "items": [
     {
-      "lineId": "4491026831_full moon bronze patina_complete 7-bowl set (4–9 inch)",
-      "productId": "4491026831",
+      "lineId": "kh-00001_full moon bronze patina_complete 7-bowl set (4–9 inch)",
+      "productId": "kh-00001",
       "color": "Full Moon Bronze Patina",
       "size": "Complete 7-Bowl Set (4–9 inch)",
       "quantity": 1,
@@ -267,7 +262,7 @@ Optional header `Idempotency-Key` (≤ 100 chars). Client totals, prices and car
 
 ```json
 {
-  "items": [ { "productId": "4491026831", "color": "Full Moon Bronze Patina", "size": "Complete 7-Bowl Set (4–9 inch)", "quantity": 1 } ],
+  "items": [ { "productId": "kh-00001", "color": "Full Moon Bronze Patina", "size": "Complete 7-Bowl Set (4–9 inch)", "quantity": 1 } ],
   "couponCode": "KRISAL10",
   "deliveryMethod": "standard",
   "paymentMethod": "cod",
@@ -320,7 +315,7 @@ Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email �
 {
   "message": "Some items in your cart are no longer available.",
   "code": "insufficient_stock",
-  "issues": [ { "lineId": "4491026831_full moon bronze patina_standard", "productId": "4491026831", "code": "insufficient_stock", "message": "Only 5 left in stock.", "available": 5 } ],
+  "issues": [ { "lineId": "kh-00001_full moon bronze patina_standard", "productId": "kh-00001", "code": "insufficient_stock", "message": "Only 5 left in stock.", "available": 5 } ],
   "source": "LARAVEL_API"
 }
 ```
@@ -438,7 +433,7 @@ Every cart endpoint returns the same body: the `/cart/quote` body plus `itemCoun
 409 example:
 
 ```json
-{ "message": "Only 5 left in stock.", "code": "insufficient_stock", "issues": [ { "lineId": "4491026831_bronze_standard", "productId": "4491026831", "code": "insufficient_stock", "message": "Only 5 left in stock.", "available": 5 } ], "source": "LARAVEL_API" }
+{ "message": "Only 5 left in stock.", "code": "insufficient_stock", "issues": [ { "lineId": "kh-00001_bronze_standard", "productId": "kh-00001", "code": "insufficient_stock", "message": "Only 5 left in stock.", "available": 5 } ], "source": "LARAVEL_API" }
 ```
 
 `POST /orders` (Part 1) additions: when `items` is empty or absent, the requester's server cart supplies the items, the coupon (unless `couponCode` is in the body) and the delivery method (unless sent). The cart is cleared in the same transaction as the order and left untouched if checkout fails. An empty cart too → 422 on `items`. With a Bearer token the order belongs to that customer.
@@ -448,7 +443,7 @@ Guest carts idle for 30 days are deleted by the daily `carts:prune` command.
 ## Wishlist (guest|auth, throttle `wishlist`)
 
 ```json
-{ "ids": ["4491026831"], "products": [ /* Product, in the order added, active only */ ], "count": 1, "source": "LARAVEL_API" }
+{ "ids": ["kh-00001"], "products": [ /* Product, in the order added, active only */ ], "count": 1, "source": "LARAVEL_API" }
 ```
 
 | Method | Path | Body | Success | Errors |

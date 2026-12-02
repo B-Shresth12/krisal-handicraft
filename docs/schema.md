@@ -9,7 +9,7 @@ local MySQL database is never rebuilt; every migration has a real `down()`.
 | --- | --- | --- |
 | `categories` | Top-level product grouping | `slug` unique, `name`, `description`, `sort_order`, `is_active` |
 | `collections` | Curated cross-category groups | `slug` unique, `name`, `image_path`, `is_featured`, `sort_order`, `is_active` |
-| `products` | Sellable items | `public_id` and `slug` unique, `price`/`price_npr`, `compare_at_price`/`compare_at_price_npr`, `category_id`, `stock_quantity`, `rating`, `review_count`, `etsy_*`, flags, `sort_order`, soft deletes |
+| `products` | Sellable items | `public_id` and `slug` unique, `price`/`price_npr`, `compare_at_price`/`compare_at_price_npr`, `category_id`, `stock_quantity`, `rating`, `review_count`, flags, `sort_order`, soft deletes |
 | `collection_product` | Many-to-many pivot | composite primary key (`collection_id`, `product_id`) |
 | `product_images` | Product gallery | `product_id`, `path`, `alt_text`, `sort_order`, unique (`product_id`, `path`) |
 | `product_colors` | Colour options | `product_id`, `name`, `hex`, unique (`product_id`, `name`) |

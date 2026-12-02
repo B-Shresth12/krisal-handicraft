@@ -47,7 +47,8 @@ class OrdersTable
                         ->sortable(),
                     TextColumn::make('payment_provider')
                         ->label('Provider')
-                        ->badge(),
+                        ->badge()
+                        ->toggleable(isToggledHiddenByDefault: true),
                     TextColumn::make('total_usd')
                         ->label('Total (USD)')
                         ->money(Currency::Usd->value)
@@ -61,7 +62,8 @@ class OrdersTable
                         ->formatStateUsing(fn (?string $state): string => $state
                             ? (config('countries.'.$state) ?? $state)
                             : '—')
-                        ->sortable(),
+                        ->sortable()
+                        ->toggleable(),
                     TextColumn::make('placed_at')
                         ->label('Placed')
                         ->dateTime()

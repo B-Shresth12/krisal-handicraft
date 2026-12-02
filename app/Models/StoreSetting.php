@@ -9,12 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable([
     'usd_to_npr_rate',
     'brand_name',
-    'etsy_shop_name',
     'tagline',
     'location',
     'support_email',
-    'etsy_url',
-    'etsy_shop_url',
     'instagram_url',
     'facebook_url',
     'hero_kicker',
@@ -39,7 +36,6 @@ use Illuminate\Database\Eloquent\Model;
     'metric_review_count',
     'metric_sales_count',
     'metric_admirers_count',
-    'metric_on_etsy_since',
     'metric_tenure_label',
     'metric_total_listings_count',
 ])]

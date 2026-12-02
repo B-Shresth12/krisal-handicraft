@@ -11,13 +11,6 @@
       "sort_order for products is the original array order ('featured' sort).",
       "image values are filenames; the files are in images/ next to this JSON.",
       "stock_quantity is the frontend stockCount; source_stock_status is the original frontend status, for verification only."
-    ],
-    "unseeded_etsy_sections": [
-      {
-        "name": "HANDLE BOWL",
-        "slug": "handle-bowl",
-        "count": 5
-      }
     ]
   },
   "categories": [
@@ -25,7 +18,6 @@
       "slug": "chakra-set",
       "name": "Chakra Sets",
       "description": "Matched 7-chakra singing bowl sets tuned CDEFGAB for full-spectrum sound healing and meditation.",
-      "etsy_count": 11,
       "sort_order": 1,
       "is_active": true
     },
@@ -33,7 +25,6 @@
       "slug": "full-moon-bowl",
       "name": "Full Moon Bowls",
       "description": "Traditional Nepalese Full Moon singing bowls crafted for deep resonance and pure sustain.",
-      "etsy_count": 9,
       "sort_order": 2,
       "is_active": true
     },
@@ -41,7 +32,6 @@
       "slug": "gong",
       "name": "Himalayan Gongs",
       "description": "Handcrafted nipple gongs, sacred geometry gongs, Tree of Life gongs, and deity-carved Chao gongs.",
-      "etsy_count": 17,
       "sort_order": 3,
       "is_active": true
     },
@@ -49,7 +39,6 @@
       "slug": "special-hand-carving",
       "name": "Hand-Carved Bowls",
       "description": "Intricately hand-engraved bowls featuring Buddha feet, Yogi, Tree of Life, and sacred mantra motifs.",
-      "etsy_count": 22,
       "sort_order": 4,
       "is_active": true
     },
@@ -57,7 +46,6 @@
       "slug": "special-laser-carving",
       "name": "Laser-Carved & Thangka",
       "description": "Precision-engraved Sahasrabhuja Avalokiteshvara and hand-painted Tibetan Thangka art bowls.",
-      "etsy_count": 28,
       "sort_order": 5,
       "is_active": true
     },
@@ -65,7 +53,6 @@
       "slug": "antique-item",
       "name": "Antique & Vintage Bowls",
       "description": "Vintage Jam Bati, Cobre Bati, Naga Stand, and antique black singing bowls.",
-      "etsy_count": 7,
       "sort_order": 6,
       "is_active": true
     },
@@ -73,7 +60,6 @@
       "slug": "black-bowl",
       "name": "Black & Therapy Bowls",
       "description": "Oxidized black bowls, knee therapy bowls, Tiger Eye bowls, Dim bowls, and Ultabati instruments.",
-      "etsy_count": 10,
       "sort_order": 7,
       "is_active": true
     },
@@ -81,7 +67,6 @@
       "slug": "tingsha",
       "name": "Tingsha, Bells & Wheels",
       "description": "Tibetan mantra tingsha cymbals, ritual bells, and handcrafted wall-hanging prayer wheels.",
-      "etsy_count": 14,
       "sort_order": 8,
       "is_active": true
     }
@@ -92,7 +77,6 @@
       "name": "Chakra Sets",
       "description": "Full Moon & 7-chakra singing bowl sets tuned to CDEFGAB notes for sound therapy and practitioner work.",
       "image": "chakra_bowl_set_1794811479723.jpg",
-      "etsy_count": 11,
       "is_featured": true,
       "sort_order": 1,
       "is_active": true
@@ -102,7 +86,6 @@
       "name": "Full Moon Bowls",
       "description": "Traditional Nepalese Full Moon bowls hand-hammered under full moon rituals for pure, deep sustain.",
       "image": "hero_singing_bowl_1794811478741.jpg",
-      "etsy_count": 9,
       "is_featured": true,
       "sort_order": 2,
       "is_active": true
@@ -112,7 +95,6 @@
       "name": "Himalayan Gongs",
       "description": "Handcrafted nipple gongs with free stands, Sacred Geometry gongs, Tree of Life gongs, and Chao gongs.",
       "image": "himalayan_gong_1794811480154.jpg",
-      "etsy_count": 17,
       "is_featured": true,
       "sort_order": 3,
       "is_active": true
@@ -122,7 +104,6 @@
       "name": "Hand-Carved Bowls",
       "description": "Extra-large 20-inch Buddha Feet, Yogi mantra, Tree of Life, and Double Chalice artisan carved bowls.",
       "image": "carved_buddha_bowl_1794811479865.jpg",
-      "etsy_count": 22,
       "is_featured": true,
       "sort_order": 4,
       "is_active": true
@@ -132,7 +113,6 @@
       "name": "Black & Therapy Bowls",
       "description": "Oxidized black bowls with golden rims, Tiger Eye bowls, Ultabati, and Knee Therapy healing bowls.",
       "image": "black_singing_bowl_1794811481399.jpg",
-      "etsy_count": 2,
       "is_featured": true,
       "sort_order": 5,
       "is_active": true
@@ -142,7 +122,6 @@
       "name": "Tingsha, Bells & Prayer Wheels",
       "description": "Tibetan mantra tingsha cymbals and handcrafted 6-inch & 8-inch wall-hanging Buddhist prayer wheels.",
       "image": "prayer_wheel_tingsha_1794811481045.jpg",
-      "etsy_count": 6,
       "is_featured": true,
       "sort_order": 6,
       "is_active": true
@@ -152,7 +131,6 @@
       "name": "THERAPY BOWL",
       "description": null,
       "image": null,
-      "etsy_count": 3,
       "is_featured": false,
       "sort_order": 103,
       "is_active": true
@@ -162,7 +140,6 @@
       "name": "AVAILABLE SET",
       "description": null,
       "image": null,
-      "etsy_count": 6,
       "is_featured": false,
       "sort_order": 104,
       "is_active": true
@@ -172,7 +149,6 @@
       "name": "TIGER EYE BOWL",
       "description": null,
       "image": null,
-      "etsy_count": 2,
       "is_featured": false,
       "sort_order": 106,
       "is_active": true
@@ -182,7 +158,6 @@
       "name": "ANTIQUE ITEM",
       "description": null,
       "image": null,
-      "etsy_count": 7,
       "is_featured": false,
       "sort_order": 107,
       "is_active": true
@@ -192,7 +167,6 @@
       "name": "BELL",
       "description": null,
       "image": null,
-      "etsy_count": 8,
       "is_featured": false,
       "sort_order": 110,
       "is_active": true
@@ -202,7 +176,6 @@
       "name": "DIM BOWL",
       "description": null,
       "image": null,
-      "etsy_count": 2,
       "is_featured": false,
       "sort_order": 111,
       "is_active": true
@@ -212,7 +185,6 @@
       "name": "SPECIAL LASER CARVING",
       "description": null,
       "image": null,
-      "etsy_count": 24,
       "is_featured": false,
       "sort_order": 112,
       "is_active": true
@@ -222,7 +194,6 @@
       "name": "THANGKA BOWL",
       "description": null,
       "image": null,
-      "etsy_count": 4,
       "is_featured": false,
       "sort_order": 113,
       "is_active": true
@@ -232,7 +203,6 @@
       "name": "THANGKA",
       "description": null,
       "image": null,
-      "etsy_count": 3,
       "is_featured": false,
       "sort_order": 114,
       "is_active": true
@@ -242,7 +212,6 @@
       "name": "EXPLORE OUR COLLECTION",
       "description": null,
       "image": null,
-      "etsy_count": 7,
       "is_featured": false,
       "sort_order": 115,
       "is_active": true
@@ -252,7 +221,6 @@
       "name": "ULTAPATI BOWL",
       "description": null,
       "image": null,
-      "etsy_count": 1,
       "is_featured": false,
       "sort_order": 116,
       "is_active": true
@@ -260,11 +228,9 @@
   ],
   "products": [
     {
-      "public_id": "4491026831",
+      "public_id": "kh-00001",
       "slug": "full-moon-chakra-singing-bowl-set-tuned-cdefgab",
       "name": "Full Moon Chakra Singing Bowl Set – Tuned CDEFGAB, Handmade Nepal Meditation Healing",
-      "etsy_listing_id": "4491026831",
-      "etsy_url": "https://www.etsy.com/listing/4491026831/full-moon-chakra-singing-bowl-set-tuned",
       "category_slug": "chakra-set",
       "price": 902.99,
       "compare_at_price": 1289.99,
@@ -324,11 +290,9 @@
       ]
     },
     {
-      "public_id": "4484682087",
+      "public_id": "kh-00002",
       "slug": "20-inch-buddha-feet-carved-singing-bowl-extra-large",
       "name": "20 Inch Buddha Feet Carved Singing Bowl | Extra Large Meditation Sound Healing Instrument",
-      "etsy_listing_id": "4484682087",
-      "etsy_url": "https://www.etsy.com/listing/4484682087/20-inch-buddha-feet-carved-singing-bowl",
       "category_slug": "special-hand-carving",
       "price": 1476.99,
       "compare_at_price": 2109.99,
@@ -384,11 +348,9 @@
       ]
     },
     {
-      "public_id": "4436072514",
+      "public_id": "kh-00003",
       "slug": "handcrafted-double-chalice-tibetan-singing-bowl-set",
       "name": "Handcrafted Double Chalice Tibetan Singing Bowl Set | Authentic Nepal Meditation Bowl",
-      "etsy_listing_id": "4436072514",
-      "etsy_url": "https://www.etsy.com/listing/4436072514/handcrafted-double-chalice-tibetan-singing",
       "category_slug": "special-hand-carving",
       "price": 245,
       "compare_at_price": 350,
@@ -441,11 +403,9 @@
       ]
     },
     {
-      "public_id": "4531295301",
+      "public_id": "kh-00004",
       "slug": "tiger-eye-singing-bowl-from-nepal",
       "name": "Tiger Eye Singing Bowl from Nepal | Handcrafted Meditation & Sound Healing Bowl",
-      "etsy_listing_id": "4531295301",
-      "etsy_url": "https://www.etsy.com/listing/4531295301/tiger-eye-singing-bowl-from-nepal",
       "category_slug": "black-bowl",
       "price": 130.19,
       "compare_at_price": 185.99,
@@ -498,11 +458,9 @@
       ]
     },
     {
-      "public_id": "4537825316",
+      "public_id": "kh-00005",
       "slug": "9-inch-special-antique-hand-carved-singing-bowl",
       "name": "9 inch Special Antique Hand-Carved Singing Bowl | Handcrafted Nepalese Meditation & Chakra Healing Bowl",
-      "etsy_listing_id": "4537825316",
-      "etsy_url": "https://www.etsy.com/listing/4537825316/9-inch-special-antique-hand-carved",
       "category_slug": "special-hand-carving",
       "price": 616,
       "compare_at_price": 880,
@@ -554,11 +512,9 @@
       ]
     },
     {
-      "public_id": "4617773978",
+      "public_id": "kh-00006",
       "slug": "seven-chakra-yogi-carved-tibetan-singing-bowl",
       "name": "Seven Chakra Yogi Carved Tibetan Singing Bowl | Buddhist Meditation & Sound Healing Bowl",
-      "etsy_listing_id": "4617773978",
-      "etsy_url": "https://www.etsy.com/listing/4617773978/seven-chakra-yogi-carved-tibetan-singing",
       "category_slug": "special-hand-carving",
       "price": 196,
       "compare_at_price": 280,
@@ -611,11 +567,9 @@
       ]
     },
     {
-      "public_id": "4530314147",
+      "public_id": "kh-00007",
       "slug": "golden-border-full-moon-singing-bowl-chocolate-brown",
       "name": "Golden Border Full Moon Singing Bowl | Chocolate Brown Finish | Meditation & Sound Healing Bowl",
-      "etsy_listing_id": "4530314147",
-      "etsy_url": "https://www.etsy.com/listing/4530314147/golden-border-full-moon-singing-bowl",
       "category_slug": "full-moon-bowl",
       "price": 171.5,
       "compare_at_price": 245,
@@ -667,11 +621,9 @@
       ]
     },
     {
-      "public_id": "4529739357",
+      "public_id": "kh-00008",
       "slug": "handcrafted-nipple-gong-with-free-stand-antique-black",
       "name": "Handcrafted Nipple Gong with FREE Stand Included, Antique Black Meditation Gong, Sound Healing Instrument, Buddhist Temple Gong",
-      "etsy_listing_id": "4529739357",
-      "etsy_url": "https://www.etsy.com/listing/4529739357/handcrafted-nipple-gong-with-free-stand",
       "category_slug": "gong",
       "price": 896,
       "compare_at_price": 1280,
@@ -724,11 +676,9 @@
       ]
     },
     {
-      "public_id": "4536083995",
+      "public_id": "kh-00009",
       "slug": "antique-naga-stand-singing-bowl-sacred-sound-therapy",
       "name": "Antique Naga Stand Singing Bowl | Sacred Sound Therapy | Meditation & Healing Bowl",
-      "etsy_listing_id": "4536083995",
-      "etsy_url": "https://www.etsy.com/listing/4536083995/antique-naga-stand-singing-bowl-sacred",
       "category_slug": "antique-item",
       "price": 406,
       "compare_at_price": 580,
@@ -780,11 +730,9 @@
       ]
     },
     {
-      "public_id": "4491032171",
+      "public_id": "kh-00010",
       "slug": "seven-chakra-singing-bowl-set-tuned-cdefgab",
       "name": "Seven Chakra Singing Bowl Set – Tuned CDEFGAB, Handmade Nepal Meditation Healing",
-      "etsy_listing_id": "4491032171",
-      "etsy_url": "https://www.etsy.com/listing/4491032171/seven-chakra-singing-bowl-set-tuned",
       "category_slug": "chakra-set",
       "price": 881.99,
       "compare_at_price": 1259.99,
@@ -836,11 +784,9 @@
       ]
     },
     {
-      "public_id": "4535761931",
+      "public_id": "kh-00011",
       "slug": "tree-of-life-flower-gong-sacred-geometry-40-100cm",
       "name": "Tree of Life Flower Gong – Sacred Geometry Meditation Sound Healing (40–100cm)",
-      "etsy_listing_id": "4535761931",
-      "etsy_url": "https://www.etsy.com/listing/4535761931/tree-of-life-flower-gong-sacred-geometry",
       "category_slug": "gong",
       "price": 616,
       "compare_at_price": 880,
@@ -893,11 +839,9 @@
       ]
     },
     {
-      "public_id": "4535110951",
+      "public_id": "kh-00012",
       "slug": "machine-made-small-singing-bowl-set-sound-healing",
       "name": "Machine-made Small Singing Bowl Set | Sound Healing & Meditation",
-      "etsy_listing_id": "4535110951",
-      "etsy_url": "https://www.etsy.com/listing/4535110951/machine-made-small-singing-bowl-set-sound",
       "category_slug": "chakra-set",
       "price": 371,
       "compare_at_price": 530,
@@ -948,11 +892,9 @@
       ]
     },
     {
-      "public_id": "4535118154",
+      "public_id": "kh-00013",
       "slug": "well-tuned-7-chakra-singing-bowl-set-octave-4-and-5",
       "name": "Well Tuned 7 Chakra Singing Bowl Set | Octave 4 and 5 | Sound Healing & Meditation",
-      "etsy_listing_id": "4535118154",
-      "etsy_url": "https://www.etsy.com/listing/4535118154/well-tuned-7-chakra-singing-bowl-set",
       "category_slug": "chakra-set",
       "price": 413,
       "compare_at_price": 590,
@@ -1000,11 +942,9 @@
       ]
     },
     {
-      "public_id": "4529889195",
+      "public_id": "kh-00014",
       "slug": "8-inch-tibetan-prayer-wheel-wall-hanging",
       "name": "8 inch Tibetan Prayer Wheel Wall Hanging | Handmade Buddhist Meditation Decor Nepal",
-      "etsy_listing_id": "4529889195",
-      "etsy_url": "https://www.etsy.com/listing/4529889195/8-inch-tibetan-prayer-wheel-wall-hanging",
       "category_slug": "tingsha",
       "price": 196,
       "compare_at_price": 280,
@@ -1055,11 +995,9 @@
       ]
     },
     {
-      "public_id": "4529896622",
+      "public_id": "kh-00015",
       "slug": "handcrafted-sacred-geometry-gong-from-nepal-40-100cm",
       "name": "Handcrafted Sacred Geometry Gong from Nepal 40-100cm | Meditation Gong | Sound Healing Instrument",
-      "etsy_listing_id": "4529896622",
-      "etsy_url": "https://www.etsy.com/listing/4529896622/handcrafted-sacred-geometry-gong-from",
       "category_slug": "gong",
       "price": 616,
       "compare_at_price": 880,
@@ -1111,11 +1049,9 @@
       ]
     },
     {
-      "public_id": "4529881313",
+      "public_id": "kh-00016",
       "slug": "tree-of-life-seven-chakra-yogi-gong-handmade",
       "name": "Tree of Life Seven Chakra Yogi Gong | Handmade Nepalese Meditation Gong | Sound Healing Instrument",
-      "etsy_listing_id": "4529881313",
-      "etsy_url": "https://www.etsy.com/listing/4529881313/tree-of-life-seven-chakra-yogi-gong",
       "category_slug": "gong",
       "price": 665,
       "compare_at_price": 950,
@@ -1168,11 +1104,9 @@
       ]
     },
     {
-      "public_id": "4529894645",
+      "public_id": "kh-00017",
       "slug": "6-inch-tibetan-prayer-wheel-wall-hanging",
       "name": "6 inch Tibetan Prayer Wheel Wall Hanging | Handmade Buddhist Meditation Decor Nepal",
-      "etsy_listing_id": "4529894645",
-      "etsy_url": "https://www.etsy.com/listing/4529894645/6-inch-tibetan-prayer-wheel-wall-hanging",
       "category_slug": "tingsha",
       "price": 154.69,
       "compare_at_price": 220.99,
@@ -1219,11 +1153,9 @@
       ]
     },
     {
-      "public_id": "4529781819",
+      "public_id": "kh-00018",
       "slug": "handcrafted-knee-therapy-singing-bowl-nepal",
       "name": "Handcrafted Knee Therapy Singing Bowl | Handmade in Nepal for Meditation & Reiki",
-      "etsy_listing_id": "4529781819",
-      "etsy_url": "https://www.etsy.com/listing/4529781819/handcrafted-knee-therapy-singing-bowl",
       "category_slug": "black-bowl",
       "price": 294.69,
       "compare_at_price": 420.99,
@@ -1275,11 +1207,9 @@
       ]
     },
     {
-      "public_id": "4499122012",
+      "public_id": "kh-00019",
       "slug": "professional-7-chakra-full-moon-dim-singing-bowl-set",
       "name": "Professional 7 Chakra Full Moon Dim Singing Bowl Set | Nepal Handmade Meditation Instrument",
-      "etsy_listing_id": "4499122012",
-      "etsy_url": "https://www.etsy.com/listing/4499122012/professional-7-chakra-full-moon-dim",
       "category_slug": "chakra-set",
       "price": 1036.69,
       "compare_at_price": 1480.99,
@@ -1332,11 +1262,9 @@
       ]
     },
     {
-      "public_id": "4574942014",
+      "public_id": "kh-00020",
       "slug": "black-singing-bowl-with-golden-rim-nepalese",
       "name": "Black Singing Bowl with Golden Rim | Handmade Nepalese Meditation Bowl | Sound Healing & Yoga",
-      "etsy_listing_id": "4574942014",
-      "etsy_url": "https://www.etsy.com/listing/4574942014/black-singing-bowl-with-golden-rim",
       "category_slug": "black-bowl",
       "price": 165.19,
       "compare_at_price": 235.99,
@@ -1384,11 +1312,9 @@
       ]
     },
     {
-      "public_id": "4487760346",
+      "public_id": "kh-00021",
       "slug": "d-note-sacral-chakra-singing-bowl-vam",
       "name": "D Note Sacral Chakra Singing Bowl – Vam Tibetan Meditation Healing Bowl",
-      "etsy_listing_id": "4487760346",
-      "etsy_url": "https://www.etsy.com/listing/4487760346/d-note-sacral-chakra-singing-bowl-vam",
       "category_slug": "special-hand-carving",
       "price": 130.19,
       "compare_at_price": 185.99,
@@ -1435,11 +1361,9 @@
       ]
     },
     {
-      "public_id": "4449279702",
+      "public_id": "kh-00022",
       "slug": "handcrafted-tibetan-singing-bowl-with-yogi-carving",
       "name": "Handcrafted Tibetan Singing Bowl with Yogi Carving | Sacred Mantra Sound Healing & Meditation Bowl",
-      "etsy_listing_id": "4449279702",
-      "etsy_url": "https://www.etsy.com/listing/4449279702/handcrafted-tibetan-singing-bowl-with",
       "category_slug": "special-hand-carving",
       "price": 175,
       "compare_at_price": 250,
@@ -1487,17 +1411,15 @@
       ]
     },
     {
-      "public_id": "4437190428",
+      "public_id": "kh-00023",
       "slug": "handcrafted-black-singing-bowl-from-nepal",
       "name": "Handcrafted Black Singing Bowl from Nepal | Meditation, Sound Healing & Chakra Balancing Bowl",
-      "etsy_listing_id": "4437190428",
-      "etsy_url": "https://www.etsy.com/listing/4437190428/handcrafted-black-singing-bowl-from",
       "category_slug": "black-bowl",
       "price": 151.19,
       "compare_at_price": 215.99,
       "rating": 5,
       "review_count": 12,
-      "short_description": "Our most reviewed matte-black Nepalese singing bowl, celebrated by verified Etsy buyers for tone and quality.",
+      "short_description": "Our most reviewed matte-black Nepalese singing bowl, celebrated by verified buyers for tone and quality.",
       "description": "Handcrafted in Kathmandu with a velvety dark oxidized finish. Praised repeatedly in verified customer reviews for effortless playability, warm grounding resonance, and careful protective packaging.",
       "stock_quantity": 14,
       "source_stock_status": "in_stock",
@@ -1539,11 +1461,9 @@
       ]
     },
     {
-      "public_id": "4607557241",
+      "public_id": "kh-00024",
       "slug": "laser-engraved-sahasrabhuja-avalokiteshvara-singing-bowl",
       "name": "Laser Engraved Sahasrabhuja Avalokiteshvara Singing Bowl, Thousand-Armed Bodhisattva Meditation Bowl",
-      "etsy_listing_id": "4607557241",
-      "etsy_url": "https://www.etsy.com/listing/4607557241/laser-engraved-sahasrabhuja",
       "category_slug": "special-laser-carving",
       "price": 335.99,
       "compare_at_price": 479.99,
@@ -1589,11 +1509,9 @@
       ]
     },
     {
-      "public_id": "4574885553",
+      "public_id": "kh-00025",
       "slug": "professional-octave-4-singing-bowl-set-4-7-inch",
       "name": "Professional Octave 4 Singing Bowl Set 4-7 inch, Nepal Handmade",
-      "etsy_listing_id": "4574885553",
-      "etsy_url": "https://www.etsy.com/listing/4574885553/professional-octave-4-singing-bowl-set",
       "category_slug": "chakra-set",
       "price": 476.69,
       "compare_at_price": 680.99,
@@ -1645,11 +1563,9 @@
       ]
     },
     {
-      "public_id": "4530428348",
+      "public_id": "kh-00026",
       "slug": "antique-jam-bati-singing-bowl-vintage",
       "name": "Antique Jam Bati Singing Bowl – Vintage Meditation & Sound Therapy Instrument",
-      "etsy_listing_id": "4530428348",
-      "etsy_url": "https://www.etsy.com/listing/4530428348/antique-jam-bati-singing-bowl-vintage",
       "category_slug": "antique-item",
       "price": 888.99,
       "compare_at_price": 1269.99,
@@ -1701,11 +1617,9 @@
       ]
     },
     {
-      "public_id": "4529753408",
+      "public_id": "kh-00027",
       "slug": "handcrafted-black-antique-nipple-gong-60-120cm",
       "name": "Handcrafted Black Antique Nipple Gong – Meditation, Sound Healing Instrument (60–120 cm)",
-      "etsy_listing_id": "4529753408",
-      "etsy_url": "https://www.etsy.com/listing/4529753408/handcrafted-black-antique-nipple-gong",
       "category_slug": "gong",
       "price": 896,
       "compare_at_price": 1280,
@@ -1755,11 +1669,9 @@
       ]
     },
     {
-      "public_id": "4529388901",
+      "public_id": "kh-00028",
       "slug": "handmade-black-singing-bowl-set-4-8-inch",
       "name": "Handmade Black Singing Bowl Set 4–8 Inch | Nepal Meditation & Sound Healing",
-      "etsy_listing_id": "4529388901",
-      "etsy_url": "https://www.etsy.com/listing/4529388901/handmade-black-singing-bowl-set-4-8-inch",
       "category_slug": "chakra-set",
       "price": 686,
       "compare_at_price": 980,
@@ -1808,11 +1720,9 @@
       ]
     },
     {
-      "public_id": "4529179983",
+      "public_id": "kh-00029",
       "slug": "handcrafted-10-inch-full-moon-singing-bowl-c-note",
       "name": "Handcrafted 10 inch Full Moon Singing Bowl | C Note, Nepal Meditation, Sound Healing",
-      "etsy_listing_id": "4529179983",
-      "etsy_url": "https://www.etsy.com/listing/4529179983/handcrafted-10-inch-full-moon-singing",
       "category_slug": "full-moon-bowl",
       "price": 245.69,
       "compare_at_price": 350.99,
@@ -1863,11 +1773,9 @@
       ]
     },
     {
-      "public_id": "4529413860",
+      "public_id": "kh-00030",
       "slug": "tree-of-life-hand-engraved-singing-bowl-nepal",
       "name": "Tree of Life Hand Engraved Singing Bowl | Handmade in Nepal | Meditation & Sound Healing",
-      "etsy_listing_id": "4529413860",
-      "etsy_url": "https://www.etsy.com/listing/4529413860/tree-of-life-hand-engraved-singing-bowl",
       "category_slug": "special-hand-carving",
       "price": 171.5,
       "compare_at_price": 245,
@@ -1914,11 +1822,9 @@
       ]
     },
     {
-      "public_id": "4528832913",
+      "public_id": "kh-00031",
       "slug": "free-bag-and-tingsha-seven-chakra-singing-bowl-set",
       "name": "Free Bag and Tingsha | Seven Chakra Singing Bowl Set | Professional Crafted Sound Healing Kit",
-      "etsy_listing_id": "4528832913",
-      "etsy_url": "https://www.etsy.com/listing/4528832913/free-bag-and-tingsha-seven-chakra",
       "category_slug": "chakra-set",
       "price": 1680,
       "compare_at_price": 2400,
@@ -1966,11 +1872,9 @@
       ]
     },
     {
-      "public_id": "4527196726",
+      "public_id": "kh-00032",
       "slug": "hand-painted-tibetan-singing-bowl-om-shiva-parvati",
       "name": "Hand Painted Tibetan Singing Bowl with Om Symbols and Shiva Parvati Design",
-      "etsy_listing_id": "4527196726",
-      "etsy_url": "https://www.etsy.com/listing/4527196726/hand-painted-tibetan-singing-bowl-with",
       "category_slug": "special-laser-carving",
       "price": 335.99,
       "compare_at_price": 479.99,
@@ -2019,11 +1923,9 @@
       ]
     },
     {
-      "public_id": "4528201166",
+      "public_id": "kh-00033",
       "slug": "10-inch-handmade-nepalese-singing-bowl-meditation",
       "name": "10 inch Handmade Nepalese Singing Bowl, Meditation, Yoga, Sound Healing",
-      "etsy_listing_id": "4528201166",
-      "etsy_url": "https://www.etsy.com/listing/4528201166/10-inch-handmade-nepalese-singing-bowl",
       "category_slug": "full-moon-bowl",
       "price": 298.19,
       "compare_at_price": 425.99,
@@ -2070,11 +1972,9 @@
       ]
     },
     {
-      "public_id": "4527966157",
+      "public_id": "kh-00034",
       "slug": "handmade-nepalese-singing-bowl-chakra-therapy-gift",
       "name": "Handmade Nepalese Singing Bowl for Meditation, Yoga and Sound Healing | Chakra Therapy Gift",
-      "etsy_listing_id": "4527966157",
-      "etsy_url": "https://www.etsy.com/listing/4527966157/handmade-nepalese-singing-bowl-for",
       "category_slug": "full-moon-bowl",
       "price": 266.69,
       "compare_at_price": 380.99,
@@ -2122,11 +2022,9 @@
       ]
     },
     {
-      "public_id": "4527970210",
+      "public_id": "kh-00035",
       "slug": "antique-cobre-bati-singing-bowl-vintage",
       "name": "Antique Cobre Bati Singing Bowl – Vintage Meditation & Sound Therapy Instrument",
-      "etsy_listing_id": "4527970210",
-      "etsy_url": "https://www.etsy.com/listing/4527970210/antique-cobre-bati-singing-bowl-vintage",
       "category_slug": "antique-item",
       "price": 301.69,
       "compare_at_price": 430.99,
@@ -2173,11 +2071,9 @@
       ]
     },
     {
-      "public_id": "4526520945",
+      "public_id": "kh-00036",
       "slug": "hand-painted-tibetan-singing-bowl-vajrasattav-yab-yum-thangka",
       "name": "Hand Painted Tibetan Singing Bowl Nepal | Vajrasattav Yab Yum Thangka Art",
-      "etsy_listing_id": "4526520945",
-      "etsy_url": "https://www.etsy.com/listing/4526520945/hand-painted-tibetan-singing-bowl-nepal",
       "category_slug": "special-laser-carving",
       "price": 328.99,
       "compare_at_price": 469.99,
@@ -2225,11 +2121,9 @@
       ]
     },
     {
-      "public_id": "4525895450",
+      "public_id": "kh-00037",
       "slug": "d-scale-handpan-drum-9-notes-handcrafted-steel",
       "name": "D Scale Handpan Drum 9 Notes | Handcrafted Steel Instrument | Meditation, Sound Healing & Yoga",
-      "etsy_listing_id": "4525895450",
-      "etsy_url": "https://www.etsy.com/listing/4525895450/d-scale-handpan-drum-9-notes-handcrafted",
       "category_slug": "gong",
       "price": 1596,
       "compare_at_price": 2280,
@@ -2277,11 +2171,9 @@
       ]
     },
     {
-      "public_id": "4522608936",
+      "public_id": "kh-00038",
       "slug": "handcrafted-chao-gong-with-deity-design-40-100cm",
       "name": "Handcrafted Chao Gong with Deity Design – Meditation, Sound Healing Instrument (40–100 cm)",
-      "etsy_listing_id": "4522608936",
-      "etsy_url": "https://www.etsy.com/listing/4522608936/handcrafted-chao-gong-with-deity-design",
       "category_slug": "gong",
       "price": 598.5,
       "compare_at_price": 855,
@@ -2334,11 +2226,9 @@
       ]
     },
     {
-      "public_id": "4520893199",
+      "public_id": "kh-00039",
       "slug": "handcrafted-ultabati-singing-bowl-deep-resonant-tones",
       "name": "Handcrafted Ultabati Singing Bowl – Deep, Resonant Tones for Meditation, Sound Healing & Spiritual Wellness",
-      "etsy_listing_id": "4520893199",
-      "etsy_url": "https://www.etsy.com/listing/4520893199/handcrafted-ultabati-singing-bowl-deep",
       "category_slug": "black-bowl",
       "price": 280,
       "compare_at_price": 400,
@@ -2390,11 +2280,9 @@
       ]
     },
     {
-      "public_id": "4437179736",
+      "public_id": "kh-00040",
       "slug": "tibetan-mantra-carving-tingsha-from-nepal",
       "name": "Tibetan Mantra Carving Tingsha from Nepal | Meditation, Yoga & Energy Cleansing Cymbals",
-      "etsy_listing_id": "4437179736",
-      "etsy_url": "https://www.etsy.com/listing/4437179736/tibetan-mantra-carving-tingsha-from",
       "category_slug": "tingsha",
       "price": 49,
       "compare_at_price": 70,
@@ -2440,11 +2328,9 @@
       ]
     },
     {
-      "public_id": "4437003611",
+      "public_id": "kh-00041",
       "slug": "full-moon-singing-bowl-from-nepal-handcrafted",
       "name": "Full Moon Singing Bowl from Nepal | Handcrafted Meditation & Sound Healing Bowl",
-      "etsy_listing_id": "4437003611",
-      "etsy_url": "https://www.etsy.com/listing/4437003611/full-moon-singing-bowl-from-nepal",
       "category_slug": "full-moon-bowl",
       "price": 210,
       "compare_at_price": 300,

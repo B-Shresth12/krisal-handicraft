@@ -18,12 +18,13 @@ class CollectionForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Section::make('Collection')
                             ->description('A curated group of products shown together on the storefront.')
                             ->columns(2)
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->schema([
                                 TextInput::make('name')
                                     ->required()

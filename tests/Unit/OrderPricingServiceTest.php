@@ -35,7 +35,7 @@ class OrderPricingServiceTest extends TestCase
     private function product(array $attributes = []): Product
     {
         return Product::factory()->create(array_merge([
-            'public_id' => '4491026831',
+            'public_id' => 'kh-00001',
             'price' => 902.99,
             'stock_quantity' => 5,
         ], $attributes));
@@ -60,7 +60,7 @@ class OrderPricingServiceTest extends TestCase
         $this->product();
         Coupon::factory()->create(['code' => 'KRISAL10', 'value' => 10]);
 
-        $quote = $this->quote([$this->line('4491026831')], ['couponCode' => '  krisal10 ']);
+        $quote = $this->quote([$this->line('kh-00001')], ['couponCode' => '  krisal10 ']);
 
         $this->assertSame(902.99, $quote['totals']['subtotal']);
         $this->assertSame(0.0, $quote['totals']['shipping']);
@@ -77,7 +77,7 @@ class OrderPricingServiceTest extends TestCase
         $this->product(['price' => 40]);
         Coupon::factory()->fixed(50)->create(['code' => 'FIFTY']);
 
-        $quote = $this->quote([$this->line('4491026831')], ['couponCode' => 'FIFTY']);
+        $quote = $this->quote([$this->line('kh-00001')], ['couponCode' => 'FIFTY']);
 
         // Capped at the subtotal in both currencies.
         $this->assertSame(40.0, $quote['totals']['discount']);
@@ -93,14 +93,14 @@ class OrderPricingServiceTest extends TestCase
         Coupon::factory()->create(['code' => 'BIG', 'min_subtotal' => 200]);
 
         foreach (['NOPE' => 'Invalid or expired coupon code.', 'OLD' => 'Invalid or expired coupon code.', 'BIG' => 'This coupon requires a minimum order of $200.00.'] as $code => $error) {
-            $quote = $this->quote([$this->line('4491026831')], ['couponCode' => $code]);
+            $quote = $this->quote([$this->line('kh-00001')], ['couponCode' => $code]);
 
             $this->assertNull($quote['coupon']);
             $this->assertSame($error, $quote['couponError']);
             $this->assertSame(0.0, $quote['totals']['discount']);
         }
 
-        $none = $this->quote([$this->line('4491026831')]);
+        $none = $this->quote([$this->line('kh-00001')]);
         $this->assertNull($none['coupon']);
         $this->assertNull($none['couponError']);
     }
@@ -110,7 +110,7 @@ class OrderPricingServiceTest extends TestCase
         $this->product(['price' => 100]);
         $this->product(['public_id' => '2', 'price' => 99.99]);
 
-        $at = $this->quote([$this->line('4491026831')]);
+        $at = $this->quote([$this->line('kh-00001')]);
         $below = $this->quote([$this->line('2')]);
 
         $this->assertSame(0.0, $at['totals']['shipping']);
@@ -125,7 +125,7 @@ class OrderPricingServiceTest extends TestCase
         // NPR override far below the converted threshold: USD still decides.
         $this->product(['price' => 100, 'price_npr' => 5000]);
 
-        $quote = $this->quote([$this->line('4491026831', 2)]);
+        $quote = $this->quote([$this->line('kh-00001', 2)]);
 
         $this->assertSame(5000, $quote['items'][0]['priceNpr']);
         $this->assertSame(10000, $quote['items'][0]['lineTotalNpr']);

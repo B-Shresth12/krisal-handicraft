@@ -39,12 +39,14 @@ class CustomersTable
                         ->copyable(),
                     TextColumn::make('phone')
                         ->searchable()
-                        ->placeholder('—'),
+                        ->placeholder('—')
+                        ->toggleable(),
                     TextColumn::make('country')
                         ->formatStateUsing(fn (?string $state): string => $state
                             ? (config('countries.'.$state) ?? $state)
                             : '—')
-                        ->sortable(),
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: true),
                     TextColumn::make('orders_count')
                         ->label('Orders')
                         ->badge()

@@ -37,8 +37,8 @@ class ListNewsletterSubscribers extends ListRecords
                         ->cursor()
                         ->each(function (NewsletterSubscriber $subscriber) use ($handle): void {
                             fputcsv($handle, [
-                                $subscriber->email,
-                                $subscriber->name,
+                                self::csvSafe($subscriber->email),
+                                self::csvSafe($subscriber->name),
                                 $subscriber->status->value,
                                 $subscriber->source?->value,
                                 $subscriber->subscribed_at?->toDateTimeString(),
@@ -50,5 +50,14 @@ class ListNewsletterSubscribers extends ListRecords
                 }, 'newsletter-subscribers-'.now()->format('Y-m-d').'.csv')),
             CreateAction::make(),
         ];
+    }
+
+    /**
+     * Email and name come from the public signup form: stop spreadsheet apps
+     * from running them as formulas (CSV injection).
+     */
+    public static function csvSafe(?string $value): ?string
+    {
+        return $value !== null && preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
     }
 }

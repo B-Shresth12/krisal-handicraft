@@ -16,6 +16,9 @@ class LowStockProducts extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    // Five-row queries: render with the page instead of an empty box first.
+    protected static bool $isLazy = false;
+
     protected static ?string $heading = 'Low stock products';
 
     public function table(Table $table): Table
@@ -25,7 +28,9 @@ class LowStockProducts extends TableWidget
         return $table
             ->query(
                 Product::query()
-                    ->with('category')
+                    ->with('category:id,name')
+                    // Same definition as the Products navigation badge and the stats card.
+                    ->where('is_active', true)
                     ->where('stock_quantity', '<=', $threshold)
                     ->orderBy('stock_quantity')
                     ->orderBy('name')
@@ -37,7 +42,8 @@ class LowStockProducts extends TableWidget
                     ->label('Product')
                     ->url(fn (Product $record): string => ProductResource::getUrl('edit', ['record' => $record]))
                     ->color('primary')
-                    ->weight('medium'),
+                    ->weight('medium')
+                    ->wrap(),
                 TextColumn::make('category.name')
                     ->label('Category'),
                 TextInputColumn::make('stock_quantity')

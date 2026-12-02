@@ -238,7 +238,7 @@ class ShippingAndMarketingTest extends TestCase
                 'comment' => 'Beautiful sound.',
                 'reviewed_at' => '2026-11-06',
                 'status' => ReviewStatus::Approved->value,
-                'source' => ReviewSource::Etsy->value,
+                'source' => ReviewSource::Imported->value,
                 'is_featured' => true,
             ])
             ->call('create')
@@ -248,7 +248,7 @@ class ShippingAndMarketingTest extends TestCase
 
         $this->assertSame(5, $review->rating);
         $this->assertSame(ReviewStatus::Approved, $review->status);
-        $this->assertSame(ReviewSource::Etsy, $review->source);
+        $this->assertSame(ReviewSource::Imported, $review->source);
         $this->assertTrue($review->is_featured);
     }
 

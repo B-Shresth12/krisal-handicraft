@@ -12,6 +12,17 @@ enum PaymentMethod: string
     case Fonepay = 'fonepay';
     case Card = 'card';
 
+    /**
+     * The methods shoppers can choose today (listed by /bootstrap, accepted by POST /orders).
+     * shortcut: hard-coded to cash on delivery; move to Store Settings once online payment ships.
+     *
+     * @return list<self>
+     */
+    public static function enabled(): array
+    {
+        return [self::Cod];
+    }
+
     public function label(): string
     {
         return match ($this) {

@@ -60,18 +60,14 @@ class StorefrontBootstrapService
         return [
             'store' => [
                 'brandName' => (string) $settings->brand_name,
-                'etsyShopName' => (string) $settings->etsy_shop_name,
                 'tagline' => (string) $settings->tagline,
                 'location' => (string) $settings->location,
                 'currency' => 'USD',
-                'etsyUrl' => (string) $settings->etsy_url,
-                'etsyShopUrl' => (string) $settings->etsy_shop_url,
                 'metrics' => [
                     'rating' => (float) $settings->metric_rating,
                     'reviewCount' => (int) $settings->metric_review_count,
                     'salesCount' => (int) $settings->metric_sales_count,
                     'admirersCount' => (int) $settings->metric_admirers_count,
-                    'onEtsySince' => (string) $settings->metric_on_etsy_since,
                     'tenureLabel' => (string) $settings->metric_tenure_label,
                     'totalListingsCount' => (int) $settings->metric_total_listings_count,
                 ],
@@ -118,7 +114,6 @@ class StorefrontBootstrapService
                 'contact' => [
                     'location' => (string) $settings->location,
                     'email' => (string) $settings->support_email,
-                    'etsyShopUrl' => (string) $settings->etsy_shop_url,
                     'socialLinks' => [
                         'instagram' => (string) $settings->instagram_url,
                         'facebook' => (string) $settings->facebook_url,
@@ -134,7 +129,7 @@ class StorefrontBootstrapService
                     'name' => $method->label(),
                     'description' => $method->description(),
                 ],
-                PaymentMethod::cases(),
+                PaymentMethod::enabled(),
             ),
         ];
     }

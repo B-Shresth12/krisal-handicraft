@@ -30,9 +30,9 @@ class StoreSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Administration';
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
-    protected static ?int $navigationSort = 100;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $title = 'Store settings';
 
@@ -69,6 +69,7 @@ class StoreSettings extends Page
         return $schema
             ->components([
                 Tabs::make('Store settings')
+                    ->vertical()
                     ->columnSpanFull()
                     ->tabs([
                         Tab::make('General')
@@ -80,10 +81,6 @@ class StoreSettings extends Page
                                     ->required()
                                     ->maxLength(255)
                                     ->placeholder('Krisal Handicraft'),
-                                TextInput::make('etsy_shop_name')
-                                    ->label('Etsy shop name')
-                                    ->maxLength(255)
-                                    ->placeholder('FullMoonChakra'),
                                 TextInput::make('tagline')
                                     ->maxLength(255)
                                     ->columnSpanFull()
@@ -191,7 +188,7 @@ class StoreSettings extends Page
                                     ->placeholder('Free delivery available across listed items'),
                             ]),
 
-                        Tab::make('About & Story')
+                        Tab::make('About')
                             ->icon(Heroicon::OutlinedBookOpen)
                             ->columns(2)
                             ->schema([
@@ -221,20 +218,10 @@ class StoreSettings extends Page
                                     ]),
                             ]),
 
-                        Tab::make('Contact & Social')
+                        Tab::make('Social links')
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->columns(2)
                             ->schema([
-                                TextInput::make('etsy_url')
-                                    ->label('Etsy profile URL')
-                                    ->url()
-                                    ->maxLength(255)
-                                    ->prefixIcon(Heroicon::OutlinedLink),
-                                TextInput::make('etsy_shop_url')
-                                    ->label('Etsy shop URL')
-                                    ->url()
-                                    ->maxLength(255)
-                                    ->prefixIcon(Heroicon::OutlinedLink),
                                 TextInput::make('instagram_url')
                                     ->label('Instagram URL')
                                     ->url()
@@ -305,14 +292,10 @@ class StoreSettings extends Page
                                     ->numeric()
                                     ->integer()
                                     ->minValue(0),
-                                TextInput::make('metric_on_etsy_since')
-                                    ->label('On Etsy since')
-                                    ->maxLength(255)
-                                    ->placeholder('2026'),
                                 TextInput::make('metric_tenure_label')
                                     ->label('Tenure label')
                                     ->maxLength(255)
-                                    ->placeholder('10 months on Etsy'),
+                                    ->placeholder('Crafting since 1995'),
                                 TextInput::make('metric_total_listings_count')
                                     ->label('Total listings')
                                     ->numeric()

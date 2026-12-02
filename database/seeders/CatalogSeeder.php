@@ -48,7 +48,6 @@ class CatalogSeeder extends Seeder
                 [
                     'name' => $row['name'],
                     'description' => $row['description'],
-                    // etsy_count in catalog.json is reference data only.
                     'sort_order' => $row['sort_order'],
                     'is_active' => $row['is_active'],
                 ],
@@ -112,8 +111,6 @@ class CatalogSeeder extends Seeder
                     'stock_quantity' => $row['stock_quantity'],
                     'rating' => $row['rating'],
                     'review_count' => $row['review_count'],
-                    'etsy_listing_id' => $row['etsy_listing_id'],
-                    'etsy_url' => $row['etsy_url'],
                     'is_bestseller' => $row['is_bestseller'],
                     'is_new_arrival' => $row['is_new_arrival'],
                     'is_active' => $row['is_active'],

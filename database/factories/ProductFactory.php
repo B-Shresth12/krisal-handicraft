@@ -25,7 +25,7 @@ class ProductFactory extends Factory
         $price = fake()->randomFloat(2, 20, 500);
 
         return [
-            'public_id' => (string) fake()->unique()->numberBetween(1000000000, 9999999999),
+            'public_id' => sprintf('kh-%05d', fake()->unique()->numberBetween(1, 99999)),
             'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(1, 100000),
             'name' => Str::title($name),
             'short_description' => fake()->sentence(),
@@ -38,8 +38,6 @@ class ProductFactory extends Factory
             'stock_quantity' => fake()->numberBetween(0, 20),
             'rating' => fake()->randomFloat(1, 3, 5),
             'review_count' => fake()->numberBetween(0, 50),
-            'etsy_listing_id' => null,
-            'etsy_url' => null,
             'is_bestseller' => fake()->boolean(20),
             'is_new_arrival' => fake()->boolean(20),
             'is_active' => true,

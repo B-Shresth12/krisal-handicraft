@@ -137,7 +137,7 @@ Tables use deferred loading, so tests that assert table rows call
 ## What is in the panel
 
 - **Catalog** — products (dual USD/NPR prices, images, colours, sizes,
-  specifications, Etsy reference, reorderable table), categories, collections.
+  specifications, reorderable table), categories, collections.
 - **Sales** — orders (view-only, status transitions, mark paid, cancel and
   restock), customers, coupons, shipping zones with nested methods.
 - **Inventory** — stock table with add/remove/set adjustment and a recent

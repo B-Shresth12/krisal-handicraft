@@ -51,7 +51,8 @@ class ProductAdminTest extends TestCase
             'compare_at_price' => null,
             'compare_at_price_npr' => null,
             'stock_quantity' => 5,
-            'is_active' => true,
+            // Inactive so these pricing tests need no image upload.
+            'is_active' => false,
             ...$overrides,
         ];
     }
@@ -115,6 +116,16 @@ class ProductAdminTest extends TestCase
 
         // 80 * 135 = 10800, which is above the 9000 NPR price override.
         $this->assertSame(10800, Product::where('public_id', '1122334455')->firstOrFail()->effective_compare_at_price_npr);
+    }
+
+    public function test_active_product_requires_an_image(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState(['is_active' => true]))
+            ->call('create')
+            ->assertHasFormErrors(['images' => 'min']);
+
+        $this->assertDatabaseMissing('products', ['public_id' => '1122334455']);
     }
 
     public function test_npr_override_is_whole_rupees_only(): void

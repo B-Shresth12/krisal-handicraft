@@ -51,12 +51,9 @@ class ContentSeeder extends Seeder
 
         $setting->update([
             'brand_name' => $row['brand_name'] ?? null,
-            'etsy_shop_name' => $row['etsy_shop_name'] ?? null,
             'tagline' => $row['tagline'] ?? null,
             'location' => $row['location'] ?? null,
             'support_email' => $row['support_email'] ?? null,
-            'etsy_url' => $row['etsy_url'] ?? null,
-            'etsy_shop_url' => $row['etsy_shop_url'] ?? null,
             'instagram_url' => $row['instagram_url'] ?? null,
             'facebook_url' => $row['facebook_url'] ?? null,
             'hero_kicker' => $row['hero_kicker'] ?? null,
@@ -81,7 +78,6 @@ class ContentSeeder extends Seeder
             'metric_review_count' => $row['metric_review_count'] ?? null,
             'metric_sales_count' => $row['metric_sales_count'] ?? null,
             'metric_admirers_count' => $row['metric_admirers_count'] ?? null,
-            'metric_on_etsy_since' => $row['metric_on_etsy_since'] ?? null,
             'metric_tenure_label' => $row['metric_tenure_label'] ?? null,
             'metric_total_listings_count' => $row['metric_total_listings_count'] ?? null,
         ]);

@@ -37,7 +37,6 @@ class ContentTest extends TestCase
         Livewire::test(StoreSettings::class)
             ->fillForm([
                 'brand_name' => 'Krisal Handicraft',
-                'etsy_shop_name' => 'FullMoonChakra',
                 'tagline' => 'Handmade in the Himalayas',
                 'location' => 'Kathmandu, Nepal',
                 'support_email' => 'support@example.com',
@@ -83,8 +82,6 @@ class ContentTest extends TestCase
 
         Livewire::test(StoreSettings::class)
             ->fillForm([
-                'etsy_url' => 'https://example.com/etsy',
-                'etsy_shop_url' => 'https://example.com/shop',
                 'instagram_url' => 'https://instagram.com/example',
                 'facebook_url' => 'https://facebook.com/example',
             ])
@@ -97,8 +94,7 @@ class ContentTest extends TestCase
                 'metric_review_count' => 12,
                 'metric_sales_count' => 27,
                 'metric_admirers_count' => 43,
-                'metric_on_etsy_since' => '2026',
-                'metric_tenure_label' => '10 months on Etsy',
+                'metric_tenure_label' => '30+ years of family craft',
                 'metric_total_listings_count' => 139,
             ])
             ->call('save')

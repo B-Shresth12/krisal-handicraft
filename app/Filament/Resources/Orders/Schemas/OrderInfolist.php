@@ -35,8 +35,7 @@ class OrderInfolist
                             ->copyable()
                             ->placeholder('—'),
                         TextEntry::make('payment_provider')
-                            ->label('Provider')
-                            ->badge(),
+                            ->label('Payment method'),
                         TextEntry::make('placed_at')
                             ->label('Placed')
                             ->dateTime(),
@@ -97,24 +96,38 @@ class OrderInfolist
                                 TableColumn::make('Line (NPR)'),
                             ])
                             ->schema([
-                                TextEntry::make('product_name'),
-                                TextEntry::make('color_name')->placeholder('—'),
-                                TextEntry::make('size_label')->placeholder('—'),
-                                TextEntry::make('quantity'),
-                                TextEntry::make('unit_price_usd')->money(Currency::Usd->value),
-                                TextEntry::make('line_total_usd')->money(Currency::Usd->value),
-                                TextEntry::make('line_total_npr')->formatStateUsing(self::npr(...)),
+                                TextEntry::make('product_name')->label('Product')->weight('medium'),
+                                TextEntry::make('color_name')->label('Colour')->placeholder('—'),
+                                TextEntry::make('size_label')->label('Size')->placeholder('—'),
+                                TextEntry::make('quantity')->label('Qty'),
+                                TextEntry::make('unit_price_usd')->label('Unit (USD)')->money(Currency::Usd->value),
+                                TextEntry::make('line_total_usd')->label('Line (USD)')->money(Currency::Usd->value),
+                                TextEntry::make('line_total_npr')->label('Line (NPR)')->formatStateUsing(self::npr(...)),
                             ]),
                     ]),
-                Section::make('Addresses')
+                Section::make('Delivery')
                     ->columns(2)
                     ->schema([
                         TextEntry::make('shipping_address')
                             ->label('Shipping address')
-                            ->state(fn (Order $record): string => self::address($record->shipping_address)),
+                            ->state(fn (Order $record): array => self::addressLines($record->shipping_address))
+                            ->listWithLineBreaks()
+                            ->placeholder('—'),
                         TextEntry::make('billing_address')
                             ->label('Billing address')
-                            ->state(fn (Order $record): string => self::address($record->billing_address)),
+                            ->state(fn (Order $record): array => self::addressLines($record->billing_address))
+                            ->listWithLineBreaks()
+                            ->placeholder('—'),
+                        TextEntry::make('shipping_phone')
+                            ->label('Phone')
+                            ->state(fn (Order $record): ?string => $record->shipping_address['phone'] ?? null)
+                            ->copyable()
+                            ->placeholder('—'),
+                        TextEntry::make('shipping_email')
+                            ->label('Email')
+                            ->state(fn (Order $record): ?string => $record->shipping_address['email'] ?? null)
+                            ->copyable()
+                            ->placeholder('—'),
                     ]),
                 Section::make('Payments')
                     ->schema([
@@ -129,12 +142,12 @@ class OrderInfolist
                                 TableColumn::make('Paid at'),
                             ])
                             ->schema([
-                                TextEntry::make('provider')->badge(),
-                                TextEntry::make('status')->badge(),
-                                TextEntry::make('amount_usd')->money(Currency::Usd->value),
-                                TextEntry::make('amount_npr')->formatStateUsing(self::npr(...)),
-                                TextEntry::make('transaction_reference')->placeholder('—'),
-                                TextEntry::make('paid_at')->dateTime()->placeholder('—'),
+                                TextEntry::make('provider')->label('Provider'),
+                                TextEntry::make('status')->label('Status')->badge(),
+                                TextEntry::make('amount_usd')->label('Amount (USD)')->money(Currency::Usd->value),
+                                TextEntry::make('amount_npr')->label('Amount (NPR)')->formatStateUsing(self::npr(...)),
+                                TextEntry::make('transaction_reference')->label('Reference')->placeholder('—'),
+                                TextEntry::make('paid_at')->label('Paid at')->dateTime()->placeholder('—'),
                             ])
                             ->placeholder('No payments recorded yet.'),
                     ]),
@@ -147,23 +160,29 @@ class OrderInfolist
     }
 
     /**
+     * Checkout stores camelCase keys (fullName, address, postalCode); older
+     * factory and demo data use name, line1/line2 and postcode.
+     *
      * @param  array<string, mixed>|null  $address
+     * @return array<int, string>
      */
-    private static function address(?array $address): string
+    private static function addressLines(?array $address): array
     {
         if (blank($address)) {
-            return '—';
+            return [];
         }
 
         $country = $address['country'] ?? null;
+        $cityLine = collect([$address['city'] ?? null, $address['province'] ?? null, $address['postalCode'] ?? $address['postcode'] ?? null])
+            ->filter(fn ($value): bool => filled($value))
+            ->implode(', ');
 
         return collect([
-            $address['name'] ?? null,
-            $address['line1'] ?? null,
+            $address['fullName'] ?? $address['name'] ?? null,
+            $address['address'] ?? $address['line1'] ?? null,
             $address['line2'] ?? null,
-            $address['city'] ?? null,
-            $address['postcode'] ?? null,
+            $cityLine,
             $country ? (config('countries.'.$country) ?? $country) : null,
-        ])->filter(fn ($value): bool => filled($value))->implode(', ');
+        ])->filter(fn ($value): bool => filled($value))->values()->all();
     }
 }

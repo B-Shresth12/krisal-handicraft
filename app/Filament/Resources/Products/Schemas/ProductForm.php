@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Filament\Support\MoneyFields;
+use App\Models\Product;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -26,10 +27,11 @@ class ProductForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Tabs::make('Product')
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->tabs([
                                 Tab::make('Basics')
                                     ->icon(Heroicon::OutlinedCube)
@@ -64,6 +66,7 @@ class ProductForm
                                             ->placeholder('tibetan-singing-bowl'),
                                         TextInput::make('public_id')
                                             ->label('Public ID')
+                                            ->default(fn (): string => Product::nextPublicId())
                                             ->required()
                                             ->maxLength(255)
                                             ->unique(ignoreRecord: true)
@@ -84,7 +87,7 @@ class ProductForm
                                             ->columnSpanFull(),
                                     ]),
 
-                                Tab::make('Pricing & Stock')
+                                Tab::make('Pricing & stock')
                                     ->icon(Heroicon::OutlinedBanknotes)
                                     ->columns(2)
                                     ->schema([
@@ -99,21 +102,9 @@ class ProductForm
                                             ->default(0)
                                             ->prefixIcon(Heroicon::OutlinedArchiveBox)
                                             ->helperText('The in stock, low stock and out of stock status is derived from this.'),
-                                        TextInput::make('rating')
-                                            ->numeric()
-                                            ->minValue(0)
-                                            ->maxValue(5)
-                                            ->step(0.1)
-                                            ->default(0),
-                                        TextInput::make('review_count')
-                                            ->label('Review count')
-                                            ->numeric()
-                                            ->integer()
-                                            ->minValue(0)
-                                            ->default(0),
                                     ]),
 
-                                Tab::make('Media & Options')
+                                Tab::make('Media & options')
                                     ->icon(Heroicon::OutlinedPhoto)
                                     ->schema([
                                         Section::make('Images')
@@ -125,7 +116,9 @@ class ProductForm
                                                     ->defaultItems(0)
                                                     ->addActionLabel('Add image')
                                                     ->itemLabel(fn (array $state): ?string => $state['alt_text'] ?? null)
-                                                    ->helperText('The first image is the primary one shown in listings.')
+                                                    ->helperText('The first image is the primary one shown in listings. Active products need at least one.')
+                                                    ->minItems(fn (Get $get): int => $get('is_active') ? 1 : 0)
+                                                    ->validationMessages(['min' => 'Add at least one image before making the product active.'])
                                                     ->schema([
                                                         FileUpload::make('path')
                                                             ->label('Image')
@@ -203,19 +196,6 @@ class ProductForm
                                             ]),
                                     ]),
 
-                                Tab::make('Etsy Reference')
-                                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                                    ->columns(2)
-                                    ->schema([
-                                        TextInput::make('etsy_listing_id')
-                                            ->label('Etsy listing ID')
-                                            ->maxLength(255),
-                                        TextInput::make('etsy_url')
-                                            ->label('Etsy URL')
-                                            ->url()
-                                            ->maxLength(255)
-                                            ->prefixIcon(Heroicon::OutlinedLink),
-                                    ]),
                             ]),
                         Grid::make(1)
                             ->columnSpan(1)
@@ -230,6 +210,23 @@ class ProductForm
                                             ->label('Bestseller'),
                                         Toggle::make('is_new_arrival')
                                             ->label('New arrival'),
+                                    ]),
+                                Section::make('Storefront rating')
+                                    ->description('Shown on the storefront exactly as entered. Not calculated from the Reviews list.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('rating')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(5)
+                                            ->step(0.1)
+                                            ->default(0),
+                                        TextInput::make('review_count')
+                                            ->label('Reviews')
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->default(0),
                                     ]),
                                 Section::make('Collections')
                                     ->description('Curated groups this product belongs to.')

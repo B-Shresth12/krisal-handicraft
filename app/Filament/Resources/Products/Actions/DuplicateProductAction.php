@@ -21,7 +21,7 @@ class DuplicateProductAction
                     $replica = $record->replicate();
                     $replica->name = $record->name.' (Copy)';
                     $replica->slug = self::uniqueSlug($record->slug);
-                    $replica->public_id = self::uniquePublicId();
+                    $replica->public_id = Product::nextPublicId();
                     $replica->is_active = false;
                     // Reviews are not copied: the copy has not been reviewed yet.
                     $replica->rating = 0;
@@ -83,14 +83,5 @@ class DuplicateProductAction
         }
 
         return $candidate;
-    }
-
-    private static function uniquePublicId(): string
-    {
-        do {
-            $publicId = (string) random_int(1000000000, 9999999999);
-        } while (Product::withTrashed()->where('public_id', $publicId)->exists());
-
-        return $publicId;
     }
 }

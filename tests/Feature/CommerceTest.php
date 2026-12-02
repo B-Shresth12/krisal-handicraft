@@ -160,6 +160,28 @@ class CommerceTest extends TestCase
         $this->assertSame(1, StockMovement::where('order_id', $order->id)->count());
     }
 
+    public function test_order_view_shows_the_full_checkout_address_and_phone(): void
+    {
+        $order = Order::factory()->create([
+            'shipping_address' => [
+                'fullName' => 'Asha Gurung',
+                'email' => 'asha@example.test',
+                'phone' => '9800000001',
+                'address' => 'Jhamsikhel Road 12',
+                'city' => 'Lalitpur',
+                'province' => 'Bagmati Province',
+                'postalCode' => '44600',
+                'country' => 'Nepal',
+            ],
+        ]);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
+            ->assertSee('Asha Gurung')
+            ->assertSee('Jhamsikhel Road 12')
+            ->assertSee('Lalitpur, Bagmati Province, 44600')
+            ->assertSee('9800000001');
+    }
+
     public function test_order_status_transitions_are_enforced(): void
     {
         $this->assertTrue(OrderStatus::Pending->canTransitionTo(OrderStatus::Processing));

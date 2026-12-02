@@ -16,12 +16,13 @@ class UserForm
     {
         return $schema
             ->components([
-                Grid::make(['default' => 1, 'lg' => 3])
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
                     ->schema([
                         Section::make('Account')
                             ->description('Staff can sign in to the admin panel with these credentials.')
                             ->columns(2)
-                            ->columnSpan(['lg' => 2])
+                            ->columnSpan(['xl' => 2])
                             ->schema([
                                 TextInput::make('name')
                                     ->required()

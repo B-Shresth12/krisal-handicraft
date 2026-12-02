@@ -31,6 +31,12 @@ class CompareAtPriceNprRule implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
+        // Without any NPR override both amounts are converted from USD, and the
+        // USD compare-at rule already reports that case on the USD field.
+        if (blank($value) && blank(($this->priceNpr)())) {
+            return;
+        }
+
         $converter = app(CurrencyConverter::class);
 
         $priceNpr = filled(($this->priceNpr)())

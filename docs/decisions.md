@@ -42,7 +42,7 @@ One line per decision, in roughly the order they were made.
 
 ## Reviews and newsletter
 
-- Review source is a `etsy|storefront` enum; source is nullable for imported legacy rows without a source.
+- Review source is an `imported|storefront` enum; source is nullable for imported legacy rows without a source.
 - Review table reordering applies to `sort_order` for the storefront's featured list; it is only meaningful for featured reviews.
 - Bulk and row Approve/Reject actions update only the review row, never the product rating or review count.
 - Newsletter source is a `home|footer|admin` enum.
@@ -184,7 +184,7 @@ One line per decision, in roughly the order they were made.
 - Bumps run in `DB::afterCommit`, so a concurrent request cannot rebuild an entry from pre-commit data under the new version, and a rolled-back transaction bumps nothing.
 - Invalidation sources: `StorefrontCacheObserver` (saved/deleted/restored/forceDeleted) on Product, its four child models, Category, Collection, the new `CollectionProduct` pivot model (attach/detach/sync now fire events), Review, StoreSetting, TeamMember, ProductionPartner, ShippingZone, ShippingMethod; explicit bumps in `StockService::adjustMany` (checkout, cancellation) and in `afterReordering` on the five reorderable Filament tables.
 - `/bootstrap`: the store/shipping/payment part is cached once (not per country); the `currency` block is composed per request, then the ETag is computed over the final body.
-- HTTP: `ApiCacheHeaders` (appended to the `api` group) gives ETag'd 200s `Cache-Control: public, max-age=60, stale-while-revalidate=300` and answers a matching `If-None-Match` with an empty 304. Every other response gets `no-store, private` and `Vary: Authorization, X-Guest-Token`. `/bootstrap` and `/shipping/methods` also send `Vary: CF-IPCountry`. A 60-second browser/CDN window means a shopper may see an admin change up to a minute late; the server cache itself is never stale.
+- HTTP: `ApiCacheHeaders` (appended to the `api` group) gives ETag'd 200s `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60` and answers a matching `If-None-Match` with an empty 304. Every other response gets `no-store, private` and `Vary: Authorization, X-Guest-Token`. `/bootstrap` and `/shipping/methods` also send `Vary: CF-IPCountry`. Browsers revalidate on every request; only a CDN may hold a response for up to a minute. The server cache itself is never stale. (Changed 2026-12-02: the earlier `max-age=60, stale-while-revalidate=300` let browsers show stale catalog data for up to six minutes after an admin edit.)
 - CORS preflights are cached for a day (`max_age` 86400).
 
 ## Perf tooling, EXPLAIN fixes, FULLTEXT (Stage F, Part 4)

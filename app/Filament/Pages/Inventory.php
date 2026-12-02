@@ -33,9 +33,9 @@ class Inventory extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Inventory';
+    protected static string|UnitEnum|null $navigationGroup = 'Catalog';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $title = 'Inventory';
 
@@ -54,7 +54,8 @@ class Inventory extends Page implements HasTable
                     TextColumn::make('name')
                         ->searchable()
                         ->sortable()
-                        ->weight('medium'),
+                        ->weight('medium')
+                        ->wrap(),
                     TextColumn::make('category.name')
                         ->label('Category')
                         ->sortable()

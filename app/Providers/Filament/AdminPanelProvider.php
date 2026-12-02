@@ -12,8 +12,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Icons\Heroicon;
-use Filament\Widgets\AccountWidget;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -30,34 +29,31 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->brandName('KRISAL HANDICRAFT')
-            ->brandLogo(function (): ?string {
-                // Read the stored path directly so the panel never creates a
-                // settings row as a side effect of rendering the logo.
-                $path = StoreSetting::query()->value('logo_path');
-
-                return filled($path) ? Storage::disk('public')->url($path) : null;
-            })
-            ->brandLogoHeight('2rem')
+            // The uploaded logo has white lettering: dark mode shows it as is, light
+            // mode darkens it with the `fi-logo-light` rule in the theme CSS.
+            ->brandLogo(fn (): ?string => $this->logoUrl())
+            ->darkModeBrandLogo(fn (): ?string => $this->logoUrl())
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('favicon.png'))
+            ->font('Inter')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#F6B472'),
+                'gray' => Color::Stone,
             ])
+            ->bootUsing(fn () => FilamentTimezone::set('Asia/Kathmandu'))
             ->sidebarCollapsibleOnDesktop()
             ->breadcrumbs()
             ->unsavedChangesAlerts()
             ->globalSearch()
+            // Groups carry no icons so each item keeps its own (Filament allows one or the other).
             ->navigationGroups([
-                NavigationGroup::make('Catalog')
-                    ->icon(Heroicon::OutlinedSquare3Stack3d),
-                NavigationGroup::make('Sales')
-                    ->icon(Heroicon::OutlinedShoppingCart),
-                NavigationGroup::make('Inventory')
-                    ->icon(Heroicon::OutlinedArchiveBox),
-                NavigationGroup::make('Content')
-                    ->icon(Heroicon::OutlinedDocumentText),
-                NavigationGroup::make('Administration')
-                    ->icon(Heroicon::OutlinedCog6Tooth),
+                NavigationGroup::make('Catalog'),
+                NavigationGroup::make('Sales'),
+                NavigationGroup::make('Content'),
+                NavigationGroup::make('Settings'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -65,9 +61,6 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -82,5 +75,18 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * Read the stored path directly (once per request) so rendering the panel
+     * never creates a settings row as a side effect.
+     */
+    private function logoUrl(): ?string
+    {
+        return once(function (): ?string {
+            $path = StoreSetting::query()->value('logo_path');
+
+            return filled($path) ? Storage::disk('public')->url($path) : null;
+        });
     }
 }

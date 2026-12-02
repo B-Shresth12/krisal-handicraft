@@ -30,7 +30,7 @@ class ReviewFactory extends Factory
             'comment' => fake()->sentence(),
             'reviewed_at' => fake()->dateTimeBetween('-1 year')->format('Y-m-d'),
             'status' => ReviewStatus::Approved,
-            'source' => 'etsy',
+            'source' => 'imported',
             'is_featured' => false,
             'sort_order' => fake()->numberBetween(0, 100),
         ];
