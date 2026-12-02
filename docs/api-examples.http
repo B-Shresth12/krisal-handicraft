@@ -1,0 +1,104 @@
+@base = http://localhost:8000/api/v1
+
+### Bootstrap (simulate a Nepal visitor)
+GET {{base}}/bootstrap
+Accept: application/json
+CF-IPCountry: NP
+
+### Products, filtered and sorted
+GET {{base}}/products?category=chakra-set&inStockOnly=true&sort=price_asc&limit=12
+Accept: application/json
+
+### Products by ids (wishlist order)
+GET {{base}}/products?ids=4491026831,1234567890
+Accept: application/json
+
+### Featured / bestsellers / new arrivals
+GET {{base}}/products/featured?limit=4
+Accept: application/json
+
+###
+GET {{base}}/products/bestsellers?limit=4
+Accept: application/json
+
+###
+GET {{base}}/products/new-arrivals?limit=4
+Accept: application/json
+
+### Single product (id or slug)
+GET {{base}}/products/4491026831
+Accept: application/json
+
+### Related products
+GET {{base}}/products/4491026831/related?limit=4
+Accept: application/json
+
+### Categories
+GET {{base}}/categories
+Accept: application/json
+
+###
+GET {{base}}/categories/chakra-set
+Accept: application/json
+
+### Collections
+GET {{base}}/collections?featured=1
+Accept: application/json
+
+###
+GET {{base}}/collections/chakra-set
+Accept: application/json
+
+### Reviews
+GET {{base}}/reviews?featured=1&limit=3
+Accept: application/json
+
+### Shipping methods
+GET {{base}}/shipping/methods?country=Nepal
+Accept: application/json
+
+### Newsletter
+POST {{base}}/newsletter/subscribe
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "a@b.com", "source": "home" }
+
+### Cart quote
+POST {{base}}/cart/quote
+Accept: application/json
+Content-Type: application/json
+
+{
+  "items": [
+    { "lineId": "4491026831_default_standard", "productId": "4491026831", "color": "", "size": "", "quantity": 1, "addedAt": 1763400000000 }
+  ],
+  "couponCode": "KRISAL10",
+  "deliveryMethod": "standard",
+  "country": "Nepal"
+}
+
+### Place order
+POST {{base}}/orders
+Accept: application/json
+Content-Type: application/json
+Idempotency-Key: 2f1b6c1e-0b55-4a39-9c1f-0d8f8f4c9a11
+
+{
+  "items": [ { "productId": "4491026831", "color": "", "size": "", "quantity": 1 } ],
+  "couponCode": "KRISAL10",
+  "deliveryMethod": "standard",
+  "paymentMethod": "cod",
+  "currency": "NPR",
+  "shippingAddress": {
+    "fullName": "Bijay Shrestha", "email": "bijay@example.com", "phone": "9841000000",
+    "address": "Thamel Marg 12", "city": "Kathmandu", "province": "Bagmati Province",
+    "postalCode": "44600", "country": "Nepal", "orderNotes": "Call upon arrival"
+  },
+  "useShippingForBilling": true,
+  "billingAddress": null
+}
+
+### Order lookup
+GET {{base}}/orders/KRISAL-2026-00001?email=bijay@example.com
+Accept: application/json

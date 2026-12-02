@@ -108,3 +108,16 @@ One line per decision, in roughly the order they were made.
 - `/bootstrap` is cached for 60 seconds under `api.bootstrap.{version}.{country}`; `StorefrontCacheObserver` bumps `api.bootstrap.version` on saved/deleted of StoreSetting, TeamMember, ProductionPartner, ShippingZone and ShippingMethod.
 - The visitor country comes from `CF-IPCountry` only: upper-cased, must be a 2-letter code present in `config/countries.php`; `XX`, blank and anything else is `null`. No third-party lookup.
 - Newsletter subscribe is idempotent: 201 when the row is created, 200 when it already exists (including re-subscribing an unsubscribed address), same body both times.
+
+## Cart quote and checkout
+
+- `OrderPricingService::quote()` is the only place amounts are computed; `PlaceOrderService` calls it inside the transaction after locking products, so the quote page and the persisted order cannot disagree. Client totals, prices and card fields are never read (the Form Request only validates known keys and the service uses `validated()`).
+- Option checks are case-insensitive. When a product has colours/sizes, an empty value is `invalid_color`/`invalid_size`; when it has none, any value (normally `""`) is accepted.
+- A zero-stock line is `out_of_stock` (`available: 0`); `insufficient_stock` is reserved for `quantity > stock_quantity > 0`. Both map to the 409 code `insufficient_stock`; colour/size issues map to `invalid_option`. The 409 `code` is taken from the first issue.
+- `shippingMethod.freeThreshold` is omitted when the method has none, consistent with the shipping endpoints.
+- Coupon labels: percent `CODE (10% Off)`, fixed `CODE ($50.00 Off)`. The minimum-subtotal error names the USD minimum.
+- Checkout re-reads the coupon with `lockForUpdate`, re-checks validity (incl. `max_uses`) and increments `used_count` in the same transaction; an invalid coupon at checkout is a 422 on `couponCode` (the quote returns 200 with `couponError`). `max_uses_per_email` is not enforced yet.
+- Idempotency: the key is looked up before and (on a unique-constraint race) after the transaction; a replay returns 200 with the original receipt. The key is not bound to the request body.
+- `ApiConflictException` exposes its code as `conflictCode` because PHP forbids redeclaring `Exception::$code` as readonly.
+- Receipt items are rebuilt from order snapshots; `product` is the live product (soft-deleted included) or a minimal snapshot-based product object if the row is gone.
+- Order lookup returns the identical 404 body for an unknown reference, missing email or wrong email.

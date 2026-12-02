@@ -15,7 +15,7 @@ class ApiConflictException extends RuntimeException
      */
     public function __construct(
         public readonly array $issues,
-        public readonly string $code,
+        public readonly string $conflictCode,
         string $message = 'Some items in your cart are no longer available.',
     ) {
         parent::__construct($message);

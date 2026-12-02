@@ -1,47 +1,68 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# CLAUDE.md
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Prerequisites
+Laravel 13 (PHP 8.3) app for the KRISAL HANDICRAFT store: a Filament 5.11 admin panel at `/admin` plus a JSON storefront API at `/api/v1`. `AGENTS.md` holds the same guidance for other agents; keep the two in sync. Note that `README.md`, `AGENTS.md` and `docs/services.md` still say "there is no API here" — that predates the API work and is out of date.
 
-Verify that PHP and Composer are available:
+## Commands
 
-```sh
-php -v
-composer -V
+```bash
+composer dev                                  # php artisan dev: server on :8000, queue worker, Vite
+composer test                                 # config:clear, then php artisan test
+php artisan test --filter=test_name           # single test (or pass a file path)
+vendor/bin/pint                               # format; --test to check only
+npm run build                                 # only after CSS/JS/Blade/Vite changes
 ```
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `composer test`.
 
-macOS:
+- `php artisan test` emits `laravel/pao` JSON, not normal PHPUnit text.
+- Tests run on in-memory SQLite (`phpunit.xml`); the working `.env` points at a MySQL DB with real data.
+- No CI, no JS lint/typecheck.
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
+## Hard rules
 
-Windows PowerShell:
+- **Never** run `migrate:fresh`, `migrate:refresh`, `migrate:reset` or `db:wipe` unless explicitly asked. Migrations are additive with a real `down()`.
+- Don't replace `.env` with `.env.example`.
+- Don't install Laravel Boost (`boost:install` would overwrite this file).
+- Never hardcode the USD→NPR rate (135 default). `App\Services\CurrencyConverter` (memoized singleton) is the only reader of `store_settings.usd_to_npr_rate`.
 
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
+## Architecture
 
-Linux:
+### Admin panel (Filament)
+- Panel `admin` configured in `app/Providers/Filament/AdminPanelProvider.php`; auto-discovers `app/Filament/{Resources,Pages,Widgets}`. Generate with `php artisan make:filament-*`, don't register manually.
+- Each resource folder splits into `Schemas/` (forms/infolists), `Tables/`, and `Pages/`.
+- Filament routes are vendor routes: `route:list --except-vendor` won't show `/admin`.
+- `composer install/update` runs `filament:upgrade`; expect Filament file churn after dependency updates.
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
+### Storefront API
+- `routes/api.php`, prefix `api/v1` set in `bootstrap/app.php`. Static product paths must stay above `/products/{idOrSlug}`.
+- Request flow: `Http/Requests/Api` (validation) → thin controller in `Http/Controllers/Api` → `app/Services` → `Http/Resources/Api`.
+- Every response goes through `App\Support\ApiResponse` (adds `source: LARAVEL_API`). All exceptions render via `App\Support\ApiErrorRenderer` (registered in `bootstrap/app.php`) so the error contract is identical everywhere; add new exception mappings there (e.g. `ApiConflictException` → 409).
+- Rate limiters (`api`, `checkout`, `newsletter`, `order-lookup`) are defined in `AppServiceProvider`; `api` applies to every route.
+- `/bootstrap` is cached; `StorefrontCacheObserver` invalidates it when store settings, team, partners or shipping change. New models that feed `/bootstrap` must be added to that observer list.
+- All storefront endpoints are routed, including `POST /cart/quote`, `POST /orders` and `GET /orders/{reference}`; full contract in `docs/api.md`.
 
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
+### Domain
+- Models use PHP attributes (`#[Fillable]`, `#[Hidden]`), not `$fillable`/`$hidden`. Enums in `app/Enums`.
+- Money: USD amount plus optional whole-rupee NPR override; effective NPR = override, else converted. Use the `effective_*_npr` accessors. See `docs/currency.md`.
+- Services to reuse rather than reimplement: `CurrencyConverter`, `OrderReferenceGenerator` (call inside the order-creating transaction), `StockService`, `ShippingResolver`, `OrderPricingService` — contracts in `docs/services.md`.
+- `ProductObserver` logs manual stock edits as `StockMovement`s.
+- `Model::preventLazyLoading()` is on outside production: every list/view/API path must eager-load what it shows.
 
-## Agent Setup
+### Data
+- `php artisan db:seed` runs StoreSettings → Catalog → Content → AdminUser seeders; all idempotent (`updateOrCreate`) and copy bundled images to the `public` disk.
+- Sources: `database/seeders/data/catalog.json`, `content.json`, `images/`.
+- `AdminUserSeeder` requires `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` in `.env` (no default password).
+- `DemoOrdersSeeder` is local-only and not called by `DatabaseSeeder`.
+- `php artisan storage:link` is needed for uploaded images.
 
-Install Laravel Boost from the application root before making application changes:
+## Testing
 
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
+- PHPUnit 12 (not Pest), extend `Tests\TestCase`, add `RefreshDatabase` when touching the DB.
+- Filament tests: `Filament::setCurrentPanel(Filament::getPanel('admin'))`, then `Livewire::test(Page::class)`.
+- API tests live in `tests/Feature/Api`.
 
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+## Docs
+
+`docs/currency.md`, `docs/decisions.md` (decision records), `docs/schema.md` (ER model), `docs/services.md` (service contracts).

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,7 +22,7 @@ class ProductCatalogService
      * The relations the ProductResource needs. Loading them here means list
      * endpoints never trigger a lazy load (preventLazyLoading is enabled).
      */
-    public function withApiRelations(Builder $query): Builder
+    public function withApiRelations(Builder|Relation $query): Builder|Relation
     {
         return $query->with([
             'category',

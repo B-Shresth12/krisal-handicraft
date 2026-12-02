@@ -43,3 +43,10 @@ Route::get('/shipping/methods', [ShippingController::class, 'methods']);
 
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'store'])
     ->middleware('throttle:newsletter');
+
+Route::post('/cart/quote', [CartController::class, 'quote']);
+
+Route::post('/orders', [OrderController::class, 'store'])
+    ->middleware('throttle:checkout');
+Route::get('/orders/{reference}', [OrderController::class, 'show'])
+    ->middleware('throttle:order-lookup');
