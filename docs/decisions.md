@@ -121,3 +121,16 @@ One line per decision, in roughly the order they were made.
 - `ApiConflictException` exposes its code as `conflictCode` because PHP forbids redeclaring `Exception::$code` as readonly.
 - Receipt items are rebuilt from order snapshots; `product` is the live product (soft-deleted included) or a minimal snapshot-based product object if the row is gone.
 - Order lookup returns the identical 404 body for an unknown reference, missing email or wrong email.
+
+## Customer accounts (Part 2, Stage A)
+
+- `laravel/sanctum` ^4.5 is the only new package; installed by `vendor:publish`, not `install:api`. `Customer` extends `Illuminate\Foundation\Auth\User` and uses `HasApiTokens`/`Notifiable`; staff `User` is untouched.
+- Guard `customer` (driver `sanctum`, provider `customers`). Sanctum's `Guard::hasValidProvider` rejects tokens whose owner is not a `Customer`. `sanctum.guard` is `[]` so the staff session is never accepted as a customer; `Customer` does not implement `FilamentUser`, so it can never open `/admin`.
+- Tokens: name `storefront`, ability `customer`, `expires_at` = now + `SANCTUM_EXPIRATION` minutes (default 43200). Abilities are not checked per route yet: every customer token has the single ability.
+- Password resets use a separate `customer_password_reset_tokens` table because staff and shoppers may share an email. The reset link is built by `App\Notifications\CustomerResetPassword` (scoped to customers) instead of the global `ResetPassword::createUrlUsing`, which would also change staff links.
+- Verification codes are stored as `hash_hmac('sha256', code, APP_KEY)` and compared with `hash_equals`. Sending a new code deletes old ones. Wrong attempts increment a counter under a row lock; after 5 the code is dead.
+- `send-code` is throttled 3/min per customer (limiter `email-code`). Login throttle key is lowercase email + IP.
+- Registering with a guest-checkout email claims that row (orders included) but the email stays unverified; order history (Stage C) requires verification, so claiming alone does not expose past orders.
+- `customer.country` is the stored ISO-2 code (`""` when null); profile/register accept a name or code. Address `country` is stored as typed (like checkout addresses).
+- Address limit (10) is a 422 on `address`. Deleting the default promotes the oldest remaining address. `findOrFail` on the customer's relation makes other customers' ids a plain 404.
+- `forgot-password` and `email/verify` validate their single field inline with `$request->validate()` rather than a dedicated Form Request.

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BootstrapController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
@@ -7,6 +9,7 @@ use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ShippingController;
 use Illuminate\Support\Facades\Route;
@@ -50,3 +53,27 @@ Route::post('/orders', [OrderController::class, 'store'])
     ->middleware('throttle:checkout');
 Route::get('/orders/{reference}', [OrderController::class, 'show'])
     ->middleware('throttle:order-lookup');
+
+/*
+| Customer accounts (Sanctum bearer tokens on the "customer" guard).
+*/
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
+
+Route::middleware('auth:customer')->group(function (): void {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/email/send-code', [AuthController::class, 'sendCode'])->middleware('throttle:email-code');
+    Route::post('/auth/email/verify', [AuthController::class, 'verify']);
+
+    Route::get('/me', [ProfileController::class, 'show']);
+    Route::patch('/me', [ProfileController::class, 'update']);
+    Route::put('/me/password', [ProfileController::class, 'password']);
+
+    Route::get('/me/addresses', [AddressController::class, 'index']);
+    Route::post('/me/addresses', [AddressController::class, 'store']);
+    Route::patch('/me/addresses/{id}', [AddressController::class, 'update']);
+    Route::delete('/me/addresses/{id}', [AddressController::class, 'destroy']);
+    Route::post('/me/addresses/{id}/default', [AddressController::class, 'makeDefault']);
+});

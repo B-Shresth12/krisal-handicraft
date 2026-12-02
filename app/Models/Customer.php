@@ -3,22 +3,59 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Notifications\CustomerResetPassword;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use SensitiveParameter;
 
+/**
+ * A storefront shopper. Separate from staff `User`s: it authenticates only
+ * through the `customer` Sanctum guard and never implements FilamentUser,
+ * so it cannot open the admin panel. A null password marks a guest row.
+ */
 #[Fillable(['name', 'email', 'phone', 'country'])]
-class Customer extends Model
+#[Hidden(['password', 'remember_token'])]
+class Customer extends Authenticatable
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasFactory;
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->password === null;
+    }
 
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class);
+    }
+
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->notify(new CustomerResetPassword($token));
     }
 
     /**

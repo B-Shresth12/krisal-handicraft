@@ -24,4 +24,15 @@ class CustomerFactory extends Factory
             'country' => fake()->randomElement(['NP', 'US', 'GB', 'AU', 'DE']),
         ];
     }
+
+    /**
+     * A customer with an account (password "secret123") and a verified email.
+     */
+    public function registered(bool $verified = true): static
+    {
+        return $this->afterMaking(function ($customer) use ($verified): void {
+            $customer->password = 'secret123';
+            $customer->email_verified_at = $verified ? now() : null;
+        });
+    }
 }

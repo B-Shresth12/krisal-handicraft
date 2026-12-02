@@ -20,13 +20,13 @@ return [
 
     'paths' => ['api/*'],
 
-    'allowed_methods' => ['GET', 'POST', 'OPTIONS'],
+    'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     'allowed_origins' => $origins,
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Content-Type', 'Accept', 'Idempotency-Key', 'X-Requested-With'],
+    'allowed_headers' => ['Content-Type', 'Accept', 'Idempotency-Key', 'X-Requested-With', 'Authorization', 'X-Guest-Token'],
 
     'exposed_headers' => [],
 

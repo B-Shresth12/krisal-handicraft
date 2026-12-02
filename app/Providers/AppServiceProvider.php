@@ -74,5 +74,27 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('newsletter', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         RateLimiter::for('order-lookup', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by(mb_strtolower(trim((string) $request->input('email'))).'|'.$request->ip()));
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('email-code', fn (Request $request) => Limit::perMinute(3)
+            ->by((string) ($request->user('customer')?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('cart', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+
+        RateLimiter::for('wishlist', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+
+        RateLimiter::for('payments', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+
+        RateLimiter::for('review-submit', fn (Request $request) => Limit::perHour(5)
+            ->by((string) ($request->user('customer')?->getKey() ?? $request->ip())));
+
+        // Gateways retry webhooks and share IPs; never drop a legitimate retry.
+        RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(1000)->by($request->ip()));
     }
 }
