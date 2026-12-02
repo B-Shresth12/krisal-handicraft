@@ -30,7 +30,8 @@ class CartController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        return $this->respond($this->carts->find(Requester::fromRequest($request)));
+        // A plain read: the cart was just loaded, so no refresh() is needed.
+        return ApiResponse::make($this->carts->present($this->carts->find(Requester::fromRequest($request))));
     }
 
     public function addItem(CartItemsRequest $request): JsonResponse
