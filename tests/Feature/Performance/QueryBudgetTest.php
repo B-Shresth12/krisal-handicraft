@@ -47,7 +47,6 @@ class QueryBudgetTest extends TestCase
             '/api/v1/collections' => 1,
             '/api/v1/reviews' => 2,
             '/api/v1/bootstrap' => 5,
-            '/api/v1/shipping/methods?country=NP' => 2,
         ];
 
         foreach ($budgets as $uri => $max) {

@@ -80,7 +80,6 @@ class CustomerOrderController extends Controller
     {
         $order->load([
             'items.product' => fn ($query) => $this->catalog->withApiRelations($query),
-            'shippingMethod',
         ]);
 
         return OrderResource::make($order)->resolve($request);

@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Enums\PaymentMethod;
-use App\Http\Resources\Api\ShippingMethodResource;
 use App\Models\ProductionPartner;
+use App\Models\Review;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use App\Support\CatalogCache;
@@ -14,12 +14,11 @@ use Illuminate\Support\Str;
 /**
  * Builds the single payload the storefront loads at start-up. The whole body
  * is cached for a minute per detected country and invalidated by the
- * StorefrontCacheObserver whenever content or shipping changes.
+ * StorefrontCacheObserver whenever content changes.
  */
 class StorefrontBootstrapService
 {
     public function __construct(
-        private readonly ShippingResolver $shipping,
         private readonly CatalogCache $cache,
     ) {}
 
@@ -33,7 +32,6 @@ class StorefrontBootstrapService
         return [
             'store' => $static['store'],
             'currency' => $this->currency($country),
-            'shippingMethods' => $static['shippingMethods'],
             'paymentMethods' => $static['paymentMethods'],
         ];
     }
@@ -57,6 +55,9 @@ class StorefrontBootstrapService
             ->orderBy('id')
             ->get();
 
+        // Store-wide rating/count fall back to approved reviews when not set in Store Settings.
+        $reviews = Review::query()->approved()->selectRaw('count(*) as total, coalesce(avg(rating), 0) as average')->first();
+
         return [
             'store' => [
                 'brandName' => (string) $settings->brand_name,
@@ -64,8 +65,8 @@ class StorefrontBootstrapService
                 'location' => (string) $settings->location,
                 'currency' => 'USD',
                 'metrics' => [
-                    'rating' => (float) $settings->metric_rating,
-                    'reviewCount' => (int) $settings->metric_review_count,
+                    'rating' => round((float) ($settings->metric_rating ?? $reviews->average), 1),
+                    'reviewCount' => (int) ($settings->metric_review_count ?? $reviews->total),
                     'salesCount' => (int) $settings->metric_sales_count,
                     'admirersCount' => (int) $settings->metric_admirers_count,
                     'tenureLabel' => (string) $settings->metric_tenure_label,
@@ -120,9 +121,6 @@ class StorefrontBootstrapService
                     ],
                 ],
             ],
-            'shippingMethods' => ShippingMethodResource::collection(
-                $this->shipping->worldwideMethods(),
-            )->resolve(),
             'paymentMethods' => array_map(
                 fn (PaymentMethod $method): array => [
                     'id' => $method->value,

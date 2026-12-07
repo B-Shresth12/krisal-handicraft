@@ -4,8 +4,6 @@ namespace Tests\Unit;
 
 use App\Models\Coupon;
 use App\Models\Product;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Services\OrderPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,18 +16,6 @@ class OrderPricingServiceTest extends TestCase
     {
         parent::setUp();
 
-        $zone = ShippingZone::factory()->worldwide()->create();
-
-        ShippingMethod::factory()->create([
-            'shipping_zone_id' => $zone->id,
-            'code' => 'standard',
-            'name' => 'Standard Worldwide Courier',
-            'delivery_time' => '5–9 Business Days',
-            'price' => 15,
-            'price_npr' => null,
-            'free_threshold' => 100,
-            'sort_order' => 1,
-        ]);
     }
 
     private function product(array $attributes = []): Product
@@ -82,8 +68,8 @@ class OrderPricingServiceTest extends TestCase
         // Capped at the subtotal in both currencies.
         $this->assertSame(40.0, $quote['totals']['discount']);
         $this->assertSame(5400, $quote['totalsNpr']['discount']);
-        $this->assertSame(15.0, $quote['totals']['total']);
-        $this->assertSame(2025, $quote['totalsNpr']['total']);
+        $this->assertSame(0.0, $quote['totals']['total']);
+        $this->assertSame(0, $quote['totalsNpr']['total']);
     }
 
     public function test_invalid_and_ineligible_coupons_return_an_error_and_no_discount(): void
@@ -105,24 +91,21 @@ class OrderPricingServiceTest extends TestCase
         $this->assertNull($none['couponError']);
     }
 
-    public function test_free_shipping_starts_exactly_at_the_threshold(): void
+    public function test_shipping_is_always_zero_and_has_no_method(): void
     {
-        $this->product(['price' => 100]);
-        $this->product(['public_id' => '2', 'price' => 99.99]);
+        $this->product(['price' => 10]);
 
-        $at = $this->quote([$this->line('kh-00001')]);
-        $below = $this->quote([$this->line('2')]);
+        $quote = $this->quote([$this->line('kh-00001')]);
 
-        $this->assertSame(0.0, $at['totals']['shipping']);
-        $this->assertSame(0, $at['totalsNpr']['shipping']);
-        $this->assertSame(15.0, $below['totals']['shipping']);
-        $this->assertSame(2025, $below['totalsNpr']['shipping']);
-        $this->assertSame(['id' => 'standard', 'name' => 'Standard Worldwide Courier', 'deliveryTime' => '5–9 Business Days', 'price' => 15.0, 'freeThreshold' => 100.0], $below['totals']['shippingMethod']);
+        $this->assertSame(0.0, $quote['totals']['shipping']);
+        $this->assertSame(0, $quote['totalsNpr']['shipping']);
+        $this->assertNull($quote['totals']['shippingMethod']);
+        $this->assertSame(10.0, $quote['totals']['total']);
+        $this->assertSame(1350, $quote['totalsNpr']['total']);
     }
 
-    public function test_npr_override_is_used_and_free_shipping_is_decided_in_usd(): void
+    public function test_npr_override_is_used_for_line_prices(): void
     {
-        // NPR override far below the converted threshold: USD still decides.
         $this->product(['price' => 100, 'price_npr' => 5000]);
 
         $quote = $this->quote([$this->line('kh-00001', 2)]);
@@ -166,5 +149,10 @@ class OrderPricingServiceTest extends TestCase
         $this->assertSame(2, $quote['issues'][3]['available']);
         $this->assertNull($quote['issues'][0]['available']);
         $this->assertSame(['empty', 'few', 'opts', 'plain'], array_column($quote['items'], 'productId'));
+
+        // Only the issue-free 'plain' line counts towards the totals (KH-24).
+        $this->assertSame(902.99, $quote['totals']['subtotal']);
+        $this->assertSame(902.99, $quote['totals']['total']);
+        $this->assertSame(121904, $quote['totalsNpr']['subtotal']);
     }
 }

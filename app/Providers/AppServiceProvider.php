@@ -12,8 +12,6 @@ use App\Models\ProductionPartner;
 use App\Models\ProductSize;
 use App\Models\ProductSpecification;
 use App\Models\Review;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use App\Observers\ProductObserver;
@@ -82,8 +80,6 @@ class AppServiceProvider extends ServiceProvider
             StoreSetting::class,
             TeamMember::class,
             ProductionPartner::class,
-            ShippingZone::class,
-            ShippingMethod::class,
         ] as $model) {
             $model::observe(StorefrontCacheObserver::class);
         }
@@ -107,6 +103,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('newsletter', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(3)->by($request->ip()));
 
         RateLimiter::for('order-lookup', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
 

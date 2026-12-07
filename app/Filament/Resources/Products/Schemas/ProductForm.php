@@ -127,6 +127,13 @@ class ProductForm
                                                             ->disk('public')
                                                             ->directory('catalog')
                                                             ->maxSize(8192)
+                                                            ->helperText('JPG, PNG, WebP or GIF, up to 8 MB. If a file is rejected, delete this row before leaving the page.')
+                                                            // A failed or oversized upload reaches the server as a non-image; say what is allowed.
+                                                            ->validationMessages([
+                                                                'max' => 'The image may not be larger than 8 MB.',
+                                                                'mimetypes' => 'Upload a JPG, PNG, WebP or GIF image no larger than 8 MB.',
+                                                                'image' => 'Upload a JPG, PNG, WebP or GIF image no larger than 8 MB.',
+                                                            ])
                                                             ->imageResizeTargetWidth(1600)
                                                             ->imageResizeMode('contain')
                                                             ->imageResizeUpscale(false)
@@ -212,21 +219,16 @@ class ProductForm
                                             ->label('New arrival'),
                                     ]),
                                 Section::make('Storefront rating')
-                                    ->description('Shown on the storefront exactly as entered. Not calculated from the Reviews list.')
+                                    ->description('Calculated from approved reviews; approve or reject reviews to change it.')
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('rating')
-                                            ->numeric()
-                                            ->minValue(0)
-                                            ->maxValue(5)
-                                            ->step(0.1)
-                                            ->default(0),
+                                            ->disabled()
+                                            ->dehydrated(false),
                                         TextInput::make('review_count')
                                             ->label('Reviews')
-                                            ->numeric()
-                                            ->integer()
-                                            ->minValue(0)
-                                            ->default(0),
+                                            ->disabled()
+                                            ->dehydrated(false),
                                     ]),
                                 Section::make('Collections')
                                     ->description('Curated groups this product belongs to.')

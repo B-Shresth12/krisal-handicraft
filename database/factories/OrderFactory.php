@@ -34,7 +34,6 @@ class OrderFactory extends Factory
             'customer_id' => Customer::factory(),
             'coupon_id' => null,
             'coupon_code' => null,
-            'shipping_method_id' => null,
             'shipping_method_name' => 'Standard Worldwide Courier',
             'status' => OrderStatus::Pending,
             'payment_status' => PaymentStatus::Pending,

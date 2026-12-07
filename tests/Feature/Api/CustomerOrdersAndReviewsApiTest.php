@@ -11,8 +11,6 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -27,11 +25,6 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        ShippingMethod::factory()->create([
-            'shipping_zone_id' => ShippingZone::factory()->worldwide()->create()->id,
-            'code' => 'standard', 'price' => 15, 'free_threshold' => 100,
-        ]);
 
         $this->product = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 40, 'stock_quantity' => 10, 'name' => 'Octave Bowl']);
     }
@@ -174,8 +167,6 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
 
     public function test_only_approved_reviews_are_listed_with_a_summary(): void
     {
-        $original = ['rating' => $this->product->rating, 'review_count' => $this->product->review_count];
-
         foreach ([5, 5, 5, 4, 1] as $rating) {
             Review::factory()->create(['product_id' => $this->product->id, 'rating' => $rating, 'status' => ReviewStatus::Approved]);
         }
@@ -196,7 +187,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
             ->assertJsonPath('summary.distribution', ['5' => 3, '4' => 1, '3' => 0, '2' => 0, '1' => 1]);
 
         $this->assertStringContainsString('"distribution":{"5":3,"4":1,"3":0,"2":0,"1":1}', $response->getContent());
-        $this->assertSame($original['review_count'], $this->product->fresh()->review_count);
+        $this->assertSame(5, $this->product->fresh()->review_count); // derived from approved reviews (KH-13)
 
         $this->getJson('/api/v1/products/missing/reviews')->assertNotFound()
             ->assertExactJson(['reviews' => [], 'message' => 'Product not found.', 'source' => 'LARAVEL_API']);

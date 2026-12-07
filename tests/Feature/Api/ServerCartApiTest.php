@@ -7,8 +7,6 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -26,10 +24,6 @@ class ServerCartApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $zone = ShippingZone::factory()->worldwide()->create();
-        ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'standard', 'price' => 15, 'free_threshold' => 100, 'sort_order' => 1]);
-        ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'express', 'price' => 35, 'free_threshold' => null, 'sort_order' => 2]);
 
         $this->bowl = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 50, 'stock_quantity' => 5]);
         $this->bowl->colors()->create(['name' => 'Bronze', 'hex' => '#A87C4F', 'sort_order' => 1]);
@@ -64,8 +58,8 @@ class ServerCartApiTest extends TestCase
     public function test_cart_response_shape_and_add_update_remove_clear(): void
     {
         $empty = $this->getJson('/api/v1/cart', $this->guest())->assertOk();
-        $empty->assertExactJsonStructure(['items', 'itemCount', 'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod' => ['id', 'name', 'deliveryTime', 'price', 'freeThreshold']], 'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'], 'coupon', 'couponError', 'deliveryMethod', 'issues', 'source'])
-            ->assertJsonPath('itemCount', 0)->assertJsonPath('deliveryMethod', 'standard');
+        $empty->assertExactJsonStructure(['items', 'itemCount', 'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'], 'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'], 'coupon', 'couponError', 'issues', 'source'])
+            ->assertJsonPath('itemCount', 0)->assertJsonPath('totals.shipping', 0);
 
         $added = $this->addBowl($this->guest(), 2)->assertCreated();
         $lineId = 'kh-00001_bronze_4/5 inch set';
@@ -119,7 +113,7 @@ class ServerCartApiTest extends TestCase
         $this->getJson('/api/v1/cart', $this->bearer($customer))->assertOk()->assertJsonPath('itemCount', 0);
     }
 
-    public function test_coupon_and_shipping_are_persisted(): void
+    public function test_coupon_is_persisted(): void
     {
         Coupon::factory()->create(['code' => 'KRISAL10', 'value' => 10]);
         $this->addBowl($this->guest());
@@ -128,14 +122,13 @@ class ServerCartApiTest extends TestCase
             ->assertJsonPath('errors.code.0', 'Invalid or expired coupon code.');
 
         $this->putJson('/api/v1/cart/coupon', ['code' => ' krisal10 '], $this->guest())->assertOk()->assertJsonPath('coupon.code', 'KRISAL10');
-        $this->putJson('/api/v1/cart/shipping', ['deliveryMethod' => 'teleport'], $this->guest())->assertStatus(422);
-        $this->putJson('/api/v1/cart/shipping', ['deliveryMethod' => 'express', 'country' => 'Nepal'], $this->guest())->assertOk();
+        $this->putJson('/api/v1/cart/shipping', ['deliveryMethod' => 'express'], $this->guest())->assertNotFound();
 
         $this->getJson('/api/v1/cart', $this->guest())->assertOk()
             ->assertJsonPath('coupon.code', 'KRISAL10')
             ->assertJsonPath('totals.discount', 5)
-            ->assertJsonPath('deliveryMethod', 'express')
-            ->assertJsonPath('totals.shippingMethod.id', 'express');
+            ->assertJsonPath('totals.shipping', 0)
+            ->assertJsonPath('totals.shippingMethod', null);
 
         $this->deleteJson('/api/v1/cart/coupon', [], $this->guest())->assertOk()->assertJsonPath('coupon', null);
     }

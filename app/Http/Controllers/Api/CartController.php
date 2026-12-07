@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\CartItemsRequest;
 use App\Http\Requests\Api\QuoteRequest;
 use App\Models\Cart;
-use App\Rules\KnownCountry;
 use App\Services\CartService;
 use App\Services\OrderPricingService;
 use App\Support\ApiResponse;
@@ -99,19 +98,6 @@ class CartController extends Controller
         if ($cart !== null) {
             $this->carts->removeCoupon($cart);
         }
-
-        return $this->respond($cart);
-    }
-
-    public function shipping(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'deliveryMethod' => ['required', 'string', 'max:100'],
-            'country' => ['nullable', 'string', 'max:120', new KnownCountry],
-        ]);
-
-        $cart = $this->cart($request);
-        $this->carts->setShipping($cart, $data['deliveryMethod'], $data['country'] ?? null);
 
         return $this->respond($cart);
     }

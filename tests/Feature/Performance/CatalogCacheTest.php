@@ -39,7 +39,6 @@ class CatalogCacheTest extends TestCase
             '/api/v1/categories',
             '/api/v1/collections',
             '/api/v1/reviews',
-            '/api/v1/shipping/methods?country=NP',
             '/api/v1/bootstrap',
         ];
     }
@@ -91,7 +90,6 @@ class CatalogCacheTest extends TestCase
         $this->assertSame('USD', $us->json('currency.suggested'));
         $this->assertNotSame($np->headers->get('ETag'), $us->headers->get('ETag'));
 
-        $this->assertStringContainsString('CF-IPCountry', (string) $this->getJson('/api/v1/shipping/methods?country=NP')->headers->get('Vary'));
     }
 
     public function test_personal_and_write_responses_are_never_stored(): void

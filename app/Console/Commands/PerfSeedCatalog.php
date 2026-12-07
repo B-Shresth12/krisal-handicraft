@@ -44,13 +44,6 @@ class PerfSeedCatalog extends Command
         $orders = max(0, (int) $this->option('orders'));
         $words = ['Singing', 'Bowl', 'Buddha', 'Statue', 'Mandala', 'Thangka', 'Brass', 'Copper', 'Hand-hammered', 'Tibetan', 'Prayer', 'Wheel', 'Incense', 'Lotus', 'Ganesh', 'Dorje', 'Bell', 'Gold', 'Silver', 'Healing'];
 
-        // Checkout needs a zone; perf- named so perf:purge removes it (methods cascade).
-        $zoneId = DB::table('shipping_zones')->insertGetId(['name' => 'perf-worldwide', 'is_worldwide' => true, 'sort_order' => 999, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
-        DB::table('shipping_methods')->insert([
-            ['shipping_zone_id' => $zoneId, 'code' => 'standard', 'name' => 'Standard', 'delivery_time' => '7-14 days', 'price' => 15, 'free_threshold' => 150, 'sort_order' => 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
-            ['shipping_zone_id' => $zoneId, 'code' => 'express', 'name' => 'Express', 'delivery_time' => '3-5 days', 'price' => 35, 'free_threshold' => null, 'sort_order' => 2, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
-        ]);
-
         $categoryIds = $this->insertNamed('categories', 'perf-cat-', 'Perf Category ', 12, $now);
         $collectionIds = $this->insertNamed('collections', 'perf-col-', 'Perf Collection ', 20, $now, ['is_featured' => false]);
 

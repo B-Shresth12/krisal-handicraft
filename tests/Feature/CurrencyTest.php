@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\StoreSettings;
+use App\Filament\Support\MoneyFields;
 use App\Models\Product;
 use App\Models\StoreSetting;
 use App\Models\User;
@@ -240,5 +241,14 @@ class CurrencyTest extends TestCase
         $this->actingAs(User::factory()->create(['is_active' => false]))
             ->get('/admin/store-settings')
             ->assertForbidden();
+    }
+
+    public function test_npr_override_drift_warning_triggers_above_five_percent(): void
+    {
+        // 902.99 USD = 121,904 NPR at 135 (KH-23 example).
+        $this->assertStringContainsString('+23%', (string) MoneyFields::driftWarning(902.99, 150000));
+        $this->assertNull(MoneyFields::driftWarning(902.99, 125000));
+        $this->assertNull(MoneyFields::driftWarning(902.99, null));
+        $this->assertNull(MoneyFields::driftWarning(-5, 1000));
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Services\ShippingResolver;
+use App\Support\ClientCountry;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -13,7 +13,7 @@ class KnownCountry implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! is_string($value) || app(ShippingResolver::class)->isoCode($value) === null) {
+        if (! is_string($value) || ClientCountry::isoCode($value) === null) {
             $fail('The selected country is not recognised.');
         }
     }

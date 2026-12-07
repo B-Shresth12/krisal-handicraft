@@ -199,3 +199,13 @@ One line per decision, in roughly the order they were made.
 - MySQL PDO options: `ATTR_TIMEOUT` from `DB_CONNECT_TIMEOUT` (default 5 s) and opt-in `ATTR_PERSISTENT` (`DB_PERSISTENT`, default off, because persistent connections need `max_connections` sized for every FPM worker). Emulated prepares stay off (framework default).
 - `DB::prohibitDestructiveCommands()` is on in production, so a mistyped `migrate:fresh`/`db:wipe` cannot destroy the store's data.
 - The default cache store stays `database` (no change to existing installs), but `docs/production-optimization.md` recommends `redis`: with `database` each warm catalog hit still costs about 12 cache-table queries.
+
+## QA fixes (2026-12-07)
+
+- KH-03: shipping zones, shipping methods and delivery-method selection were removed (owner decision). Migration `2026_12_07_000001` drops `shipping_zones`, `shipping_methods`, `orders.shipping_method_id` and `carts.delivery_method`/`country`. Orders keep `shipping_method_name`, `shipping_method_snapshot` and the stored shipping amounts as history. `/shipping/methods`, `PUT /cart/shipping` and `/bootstrap.shippingMethods` are gone; quotes keep `shipping: 0` and `shippingMethod: null` so the response shape is unchanged. Country-name lookup moved from `ShippingResolver` to `ClientCountry::isoCode()`. This supersedes the Shipping decisions above.
+- KH-11: `?category=` matches the product's own category slug only. The fuzzy name match and the same-slug collection match were dropped; collection membership is `?collection=`.
+- KH-13: `products.rating`/`review_count` are derived from approved reviews. `Review` model events (saved/deleted) recompute them; `php artisan products:sync-ratings` backfills. The admin fields are read-only. This supersedes the earlier "stored values, never recomputed" decisions. Store-wide `metrics.rating`/`reviewCount` fall back to the review aggregate when Store Settings leaves them empty.
+- KH-09: `POST /contact` stores messages in `contact_messages` (throttle `contact`, 3/min per IP); admins read them in a list-only Filament resource with mark-read, reply (mailto) and delete. No mail is sent.
+- KH-17: product search escapes `%`, `_` and `!` and uses `ESCAPE '!'` so wildcards are literal on both MySQL and SQLite.
+- KH-24: quote/cart totals exclude lines that have issues; the lines stay listed in `items` and `issues`.
+- KH-23: NPR override inputs warn when the override is more than 5% away from USD × rate (data unchanged).

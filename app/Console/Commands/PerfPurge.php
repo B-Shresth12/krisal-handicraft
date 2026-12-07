@@ -35,7 +35,6 @@ class PerfPurge extends Command
                 'products' => DB::table('products')->where('public_id', 'like', 'perf-%')->delete(),
                 'collections' => DB::table('collections')->where('slug', 'like', 'perf-col-%')->delete(),
                 'categories' => DB::table('categories')->where('slug', 'like', 'perf-cat-%')->delete(),
-                'shipping zones' => DB::table('shipping_zones')->where('name', 'like', 'perf-%')->delete(),
             ];
         });
 

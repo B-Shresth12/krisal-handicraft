@@ -47,6 +47,40 @@ class Review extends Model
         ];
     }
 
+    /**
+     * products.rating/review_count are derived from approved reviews (KH-13).
+     */
+    protected static function booted(): void
+    {
+        $sync = function (Review $review): void {
+            self::syncProductRating($review->product_id);
+
+            if ($review->wasChanged('product_id')) {
+                self::syncProductRating($review->getOriginal('product_id'));
+            }
+        };
+
+        static::saved($sync);
+        static::deleted($sync);
+    }
+
+    public static function syncProductRating(?int $productId): void
+    {
+        if ($productId === null) {
+            return;
+        }
+
+        $stats = static::query()->approved()->where('product_id', $productId)
+            ->selectRaw('count(*) as total, avg(rating) as average')
+            ->first();
+
+        // Query-builder write: no ProductObserver stock logging; the Review save already bumps CatalogCache.
+        Product::withTrashed()->whereKey($productId)->update([
+            'rating' => round((float) $stats->average, 1),
+            'review_count' => (int) $stats->total,
+        ]);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

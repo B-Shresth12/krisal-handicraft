@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['token', 'customer_id', 'coupon_code', 'delivery_method', 'country', 'last_activity_at'])]
+#[Fillable(['token', 'customer_id', 'coupon_code', 'last_activity_at'])]
 class Cart extends Model
 {
     public const MAX_LINE_QUANTITY = 99;

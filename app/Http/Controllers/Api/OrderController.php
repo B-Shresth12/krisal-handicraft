@@ -42,13 +42,9 @@ class OrderController extends Controller
                 throw ValidationException::withMessages(['items' => 'The items field is required.']);
             }
 
-            // The body may still override the cart's coupon and delivery method.
+            // The body may still override the cart's coupon.
             if (! $request->exists('couponCode')) {
                 $data['couponCode'] = $cart->coupon_code;
-            }
-
-            if (! filled($data['deliveryMethod'] ?? null)) {
-                $data['deliveryMethod'] = $cart->delivery_method;
             }
         }
 
@@ -83,7 +79,6 @@ class OrderController extends Controller
     {
         $order->load([
             'items.product' => fn ($query) => $this->catalog->withApiRelations($query),
-            'shippingMethod',
         ]);
 
         return ApiResponse::make([

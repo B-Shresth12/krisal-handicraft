@@ -25,8 +25,6 @@ class QuoteRequest extends FormRequest
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.addedAt' => ['nullable', 'numeric'],
             'couponCode' => ['nullable', 'string', 'max:100'],
-            'deliveryMethod' => ['nullable', 'string', 'max:100'],
-            'country' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

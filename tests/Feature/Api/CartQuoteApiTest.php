@@ -4,8 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Models\Coupon;
 use App\Models\Product;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,12 +15,6 @@ class CartQuoteApiTest extends TestCase
     {
         parent::setUp();
 
-        ShippingMethod::factory()->create([
-            'shipping_zone_id' => ShippingZone::factory()->worldwide()->create()->id,
-            'code' => 'standard',
-            'price' => 15,
-            'free_threshold' => 100,
-        ]);
     }
 
     public function test_quote_returns_the_exact_contract(): void
@@ -39,7 +31,7 @@ class CartQuoteApiTest extends TestCase
 
         $response->assertExactJsonStructure([
             'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'priceNpr', 'lineTotal', 'lineTotalNpr']],
-            'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod' => ['id', 'name', 'deliveryTime', 'price', 'freeThreshold']],
+            'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'],
             'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'],
             'coupon' => ['code', 'type', 'value', 'label'],
             'couponError',

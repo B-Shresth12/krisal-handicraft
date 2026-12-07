@@ -21,7 +21,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'customer_id',
     'coupon_id',
     'coupon_code',
-    'shipping_method_id',
     'shipping_method_name',
     'shipping_method_snapshot',
     'status',
@@ -95,11 +94,6 @@ class Order extends Model
     public function coupon(): BelongsTo
     {
         return $this->belongsTo(Coupon::class);
-    }
-
-    public function shippingMethod(): BelongsTo
-    {
-        return $this->belongsTo(ShippingMethod::class);
     }
 
     public function items(): HasMany

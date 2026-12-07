@@ -254,22 +254,9 @@ class ProductCatalogService
         $category = $this->stringValue($filters['category'] ?? null);
 
         if ($category !== null && mb_strtolower($category) !== 'all') {
-            $needle = mb_strtolower($category);
-
-            // EXISTS subqueries (never joins), so a product matching through
-            // several collections is still one row. Slugs are stored
-            // lowercase; equality keeps the slug indexes usable.
-            $query->where(function (Builder $query) use ($needle): void {
-                $query
-                    ->whereHas('category', function (Builder $category) use ($needle): void {
-                        $category
-                            ->where('slug', $needle)
-                            ->orWhereRaw('lower(name) like ?', ['%'.$needle.'%']);
-                    })
-                    ->orWhereHas('collections', function (Builder $collection) use ($needle): void {
-                        $collection->where('slug', $needle);
-                    });
-            });
+            // The product's own category only (KH-11); collection membership is ?collection=.
+            // Slugs are stored lowercase, so equality keeps the slug index usable.
+            $query->whereHas('category', fn (Builder $relation) => $relation->where('slug', mb_strtolower($category)));
         }
 
         $collection = $this->stringValue($filters['collection'] ?? null);
@@ -283,15 +270,16 @@ class ProductCatalogService
         $search = $this->stringValue($filters['search'] ?? null);
 
         if ($search !== null) {
-            $needle = '%'.mb_strtolower($search).'%';
+            // `%` and `_` are literal (KH-17); '!' is the escape char so MySQL and SQLite agree and `\` stays literal.
+            $needle = '%'.strtr(mb_strtolower($search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
             $query->where(function (Builder $query) use ($needle): void {
                 $query
-                    ->whereRaw('lower(products.name) like ?', [$needle])
-                    ->orWhereRaw('lower(products.description) like ?', [$needle])
-                    ->orWhereRaw('lower(products.short_description) like ?', [$needle])
+                    ->whereRaw("lower(products.name) like ? escape '!'", [$needle])
+                    ->orWhereRaw("lower(products.description) like ? escape '!'", [$needle])
+                    ->orWhereRaw("lower(products.short_description) like ? escape '!'", [$needle])
                     ->orWhereHas('category', function (Builder $category) use ($needle): void {
-                        $category->whereRaw('lower(name) like ?', [$needle]);
+                        $category->whereRaw("lower(name) like ? escape '!'", [$needle]);
                     });
             });
         }

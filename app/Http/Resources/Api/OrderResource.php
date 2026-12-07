@@ -149,35 +149,14 @@ class OrderResource extends JsonResource
             return $method;
         }
 
-        $relation = $order->shippingMethod;
-
-        if ($relation === null) {
-            return null;
-        }
-
-        $method = [
-            'id' => $relation->code,
-            'name' => $relation->name,
-            'deliveryTime' => (string) $relation->delivery_time,
-            'price' => (float) $relation->price,
-        ];
-
-        if ($relation->free_threshold !== null) {
-            $method['freeThreshold'] = (float) $relation->free_threshold;
-        }
-
-        return $method;
+        return null;
     }
 
     private function deliveryMethod(Order $order): string
     {
         $snapshot = $order->shipping_method_snapshot;
 
-        if (is_array($snapshot) && filled($snapshot['id'] ?? null)) {
-            return (string) $snapshot['id'];
-        }
-
-        return (string) ($order->shippingMethod?->code ?? '');
+        return is_array($snapshot) ? (string) ($snapshot['id'] ?? '') : '';
     }
 
     /**

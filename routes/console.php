@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Cart;
+use App\Models\Product;
+use App\Models\Review;
+use App\Support\CatalogCache;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -20,5 +23,14 @@ Artisan::command('carts:prune', function () {
 
     $this->info("Pruned {$deleted} guest cart(s).");
 })->purpose('Delete guest carts idle for more than 30 days');
+
+// One-off backfill: products.rating/review_count from approved reviews (KH-13).
+Artisan::command('products:sync-ratings', function () {
+    $ids = Product::withTrashed()->pluck('id');
+    $ids->each(fn (int $id) => Review::syncProductRating($id));
+    app(CatalogCache::class)->bump();
+
+    $this->info("Synced ratings for {$ids->count()} product(s).");
+})->purpose('Recompute product rating and review count from approved reviews');
 
 Schedule::command('carts:prune')->daily();

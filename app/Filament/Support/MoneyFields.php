@@ -31,7 +31,7 @@ class MoneyFields
             ->step(0.01)
             ->minValue(0)
             ->required($required)
-            ->live(onBlur: true);
+            ->live(debounce: 500);
 
         $npr = TextInput::make($nprField)
             ->label("{$label} (NPR override)")
@@ -39,11 +39,13 @@ class MoneyFields
             ->integer()
             ->step(1)
             ->minValue(1)
-            ->placeholder(fn (Get $get): ?string => filled($get($field))
-                ? number_format((int) app(CurrencyConverter::class)->usdToNpr($get($field)))
+            ->live(onBlur: true)
+            ->placeholder(fn (Get $get): ?string => self::converted($get($field)) !== null
+                ? number_format(self::converted($get($field)))
                 : null)
-            ->helperText(fn (): string => 'Whole rupees. Leave blank to convert automatically at 1 USD = '
-                .app(CurrencyConverter::class)->formattedRate().' NPR.');
+            ->helperText(fn (Get $get): string => self::driftWarning($get($field), $get($nprField))
+                ?? 'Whole rupees. Leave blank to convert automatically at 1 USD = '
+                    .app(CurrencyConverter::class)->formattedRate().' NPR.');
 
         if ($compareTo === null) {
             return [$usd, $npr];
@@ -66,5 +68,33 @@ class MoneyFields
         ));
 
         return [$usd, $npr];
+    }
+
+    /**
+     * USD × rate for a valid, non-negative amount; null while the input is blank or invalid.
+     */
+    private static function converted(mixed $usd): ?int
+    {
+        return is_numeric($usd) && (float) $usd >= 0
+            ? app(CurrencyConverter::class)->usdToNpr($usd)
+            : null;
+    }
+
+    /**
+     * A warning when the NPR override is more than 5% away from USD × rate (KH-23).
+     */
+    public static function driftWarning(mixed $usd, mixed $npr): ?string
+    {
+        $converted = self::converted($usd);
+
+        if (! $converted || ! is_numeric($npr)) {
+            return null;
+        }
+
+        $drift = ((float) $npr - $converted) / $converted;
+
+        return abs($drift) > 0.05
+            ? sprintf('Warning: this override is %+.0f%% away from Rs %s at the current rate. Leave blank to follow the USD price.', $drift * 100, number_format($converted))
+            : null;
     }
 }

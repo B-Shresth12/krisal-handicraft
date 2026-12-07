@@ -12,13 +12,10 @@ use App\Filament\Resources\NewsletterSubscribers\Pages\CreateNewsletterSubscribe
 use App\Filament\Resources\NewsletterSubscribers\Pages\ListNewsletterSubscribers;
 use App\Filament\Resources\Reviews\Pages\CreateReview;
 use App\Filament\Resources\Reviews\Pages\ListReviews;
-use App\Filament\Resources\ShippingZones\Pages\CreateShippingZone;
 use App\Models\Coupon;
 use App\Models\NewsletterSubscriber;
 use App\Models\Product;
 use App\Models\Review;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\User;
 use App\Services\CurrencyConverter;
 use Database\Seeders\ContentSeeder;
@@ -41,93 +38,6 @@ class ShippingAndMarketingTest extends TestCase
 
         $this->admin = User::factory()->create(['is_active' => true]);
         $this->actingAs($this->admin);
-    }
-
-    public function test_shipping_zone_with_methods_can_be_created(): void
-    {
-        Livewire::test(CreateShippingZone::class)
-            ->fillForm([
-                'name' => 'Worldwide',
-                'is_worldwide' => true,
-                'is_active' => true,
-                'methods' => [
-                    [
-                        'code' => 'standard',
-                        'name' => 'Standard Worldwide Courier',
-                        'delivery_time' => '5–9 Business Days',
-                        'price' => 15,
-                        'price_npr' => null,
-                        'free_threshold' => 100,
-                        'free_threshold_npr' => null,
-                        'is_active' => true,
-                    ],
-                    [
-                        'code' => 'express',
-                        'name' => 'DHL Express Priority Air',
-                        'delivery_time' => '3–5 Business Days',
-                        'price' => 35,
-                        'price_npr' => 5000,
-                        'free_threshold' => null,
-                        'free_threshold_npr' => null,
-                        'is_active' => true,
-                    ],
-                ],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $zone = ShippingZone::where('name', 'Worldwide')->firstOrFail();
-
-        $this->assertTrue($zone->is_worldwide);
-        $this->assertSame(2, $zone->methods()->count());
-
-        $standard = $zone->methods()->where('code', 'standard')->firstOrFail();
-        $express = $zone->methods()->where('code', 'express')->firstOrFail();
-
-        $this->assertSame((int) app(CurrencyConverter::class)->usdToNpr(15), $standard->effective_price_npr);
-        $this->assertSame((int) app(CurrencyConverter::class)->usdToNpr(100), $standard->effective_free_threshold_npr);
-        $this->assertSame(5000, $express->effective_price_npr);
-        $this->assertNull($express->effective_free_threshold_npr);
-    }
-
-    public function test_only_one_active_worldwide_zone_is_allowed(): void
-    {
-        ShippingZone::factory()->worldwide()->create(['is_active' => true]);
-
-        Livewire::test(CreateShippingZone::class)
-            ->fillForm([
-                'name' => 'Second worldwide',
-                'is_worldwide' => true,
-                'is_active' => true,
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['is_worldwide']);
-
-        $this->assertSame(1, ShippingZone::where('is_worldwide', true)->count());
-
-        Livewire::test(CreateShippingZone::class)
-            ->fillForm([
-                'name' => 'Inactive worldwide',
-                'is_worldwide' => true,
-                'is_active' => false,
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertSame(2, ShippingZone::where('is_worldwide', true)->count());
-    }
-
-    public function test_shipping_zone_requires_countries_when_not_worldwide(): void
-    {
-        Livewire::test(CreateShippingZone::class)
-            ->fillForm([
-                'name' => 'Europe',
-                'is_worldwide' => false,
-                'is_active' => true,
-                'countries' => [],
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['countries']);
     }
 
     public function test_coupon_helpers_handle_percent_and_fixed_discounts(): void
@@ -252,10 +162,13 @@ class ShippingAndMarketingTest extends TestCase
         $this->assertTrue($review->is_featured);
     }
 
-    public function test_approving_a_review_does_not_recompute_product_rating(): void
+    public function test_product_rating_is_derived_from_approved_reviews(): void
     {
         $product = Product::factory()->create(['rating' => 4.8, 'review_count' => 99]);
-        $review = Review::factory()->pending()->forProduct($product)->create();
+        Review::factory()->forProduct($product)->create(['rating' => 5, 'status' => ReviewStatus::Approved]);
+        $review = Review::factory()->pending()->forProduct($product)->create(['rating' => 2]);
+
+        $this->assertSame(['5.0', 1], [$product->refresh()->rating, $product->review_count]);
 
         $this->assertSame(ReviewStatus::Pending, $review->status);
 
@@ -265,8 +178,11 @@ class ShippingAndMarketingTest extends TestCase
         $product->refresh();
 
         $this->assertSame(ReviewStatus::Approved, $review->fresh()->status);
-        $this->assertSame('4.8', $product->rating);
-        $this->assertSame(99, $product->review_count);
+        $this->assertSame('3.5', $product->rating);
+        $this->assertSame(2, $product->review_count);
+
+        $review->delete();
+        $this->assertSame(['5.0', 1], [$product->refresh()->rating, $product->review_count]);
     }
 
     public function test_review_scopes_filter_by_status_and_featured(): void
@@ -328,8 +244,6 @@ class ShippingAndMarketingTest extends TestCase
         $this->seed(ContentSeeder::class);
 
         $this->assertSame(4, Coupon::count());
-        $this->assertSame(1, ShippingZone::count());
-        $this->assertSame(2, ShippingMethod::count());
         $this->assertSame(10, Review::count());
 
         $this->assertSame(CouponType::Percent, Coupon::where('code', 'KRISAL10')->firstOrFail()->type);
@@ -338,14 +252,12 @@ class ShippingAndMarketingTest extends TestCase
         $this->seed(ContentSeeder::class);
 
         $this->assertSame(4, Coupon::count());
-        $this->assertSame(1, ShippingZone::count());
-        $this->assertSame(2, ShippingMethod::count());
         $this->assertSame(10, Review::count());
     }
 
     public function test_phase_two_pages_load(): void
     {
-        $this->get('/admin/shipping-zones')->assertOk();
+        $this->get('/admin/shipping-zones')->assertNotFound();
         $this->get('/admin/coupons')->assertOk();
         $this->get('/admin/reviews')->assertOk();
         $this->get('/admin/newsletter-subscribers')->assertOk();

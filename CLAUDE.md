@@ -39,8 +39,8 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 - `routes/api.php`, prefix `api/v1` set in `bootstrap/app.php`. Static product paths must stay above `/products/{idOrSlug}`.
 - Request flow: `Http/Requests/Api` (validation) → thin controller in `Http/Controllers/Api` → `app/Services` → `Http/Resources/Api`.
 - Every response goes through `App\Support\ApiResponse` (adds `source: LARAVEL_API`). All exceptions render via `App\Support\ApiErrorRenderer` (registered in `bootstrap/app.php`) so the error contract is identical everywhere; add new exception mappings there (e.g. `ApiConflictException` → 409).
-- Rate limiters (`api`, `checkout`, `newsletter`, `order-lookup`) are defined in `AppServiceProvider`; `api` applies to every route.
-- Public catalog GETs (products, categories, collections, reviews, shipping methods, the static part of `/bootstrap`) are cached by `App\Support\CatalogCache` under a version key and get an ETag (`ApiCacheHeaders` middleware answers 304; everything else is `no-store`). `StorefrontCacheObserver` bumps the version after commit; a new model that feeds a public endpoint must be added to its list in `AppServiceProvider`, and query-builder writes to such data must call `CatalogCache::bump()` (see `docs/performance.md`).
+- Rate limiters (`api`, `checkout`, `newsletter`, `contact`, `order-lookup`, ...) are defined in `AppServiceProvider`; `api` applies to every route.
+- Public catalog GETs (products, categories, collections, reviews, the static part of `/bootstrap`) are cached by `App\Support\CatalogCache` under a version key and get an ETag (`ApiCacheHeaders` middleware answers 304; everything else is `no-store`). `StorefrontCacheObserver` bumps the version after commit; a new model that feeds a public endpoint must be added to its list in `AppServiceProvider`, and query-builder writes to such data must call `CatalogCache::bump()` (see `docs/performance.md`).
 - All storefront endpoints are routed; full contract in `docs/api.md`, deployment in `docs/deployment.md`.
 - Shoppers authenticate with Sanctum bearer tokens on the `customer` guard (`App\Models\Customer`); staff `User`s and `/admin` never use it. Cart/wishlist owner = Bearer customer, else `X-Guest-Token` (`App\Support\Requester`). Use `auth('web')` explicitly when you need the staff user (the default guard is `customer` under `auth:customer`).
 - Online payment gateways are not implemented; orders stay `payment_status = pending` until staff update them.
@@ -48,7 +48,7 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 ### Domain
 - Models use PHP attributes (`#[Fillable]`, `#[Hidden]`), not `$fillable`/`$hidden`. Enums in `app/Enums`.
 - Money: USD amount plus optional whole-rupee NPR override; effective NPR = override, else converted. Use the `effective_*_npr` accessors. See `docs/currency.md`.
-- Services to reuse rather than reimplement: `CurrencyConverter`, `OrderReferenceGenerator` (call inside the order-creating transaction), `StockService`, `ShippingResolver`, `OrderPricingService` — contracts in `docs/services.md`.
+- Services to reuse rather than reimplement: `CurrencyConverter`, `OrderReferenceGenerator` (call inside the order-creating transaction), `StockService`, `OrderPricingService` — contracts in `docs/services.md`.
 - `ProductObserver` logs manual stock edits as `StockMovement`s.
 - `Model::preventLazyLoading()` is on outside production: every list/view/API path must eager-load what it shows.
 

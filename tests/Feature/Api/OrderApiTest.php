@@ -6,8 +6,6 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,14 +20,6 @@ class OrderApiTest extends TestCase
     {
         parent::setUp();
 
-        ShippingMethod::factory()->create([
-            'shipping_zone_id' => ShippingZone::factory()->worldwide()->create()->id,
-            'code' => 'standard',
-            'name' => 'Standard Worldwide Courier',
-            'price' => 15,
-            'free_threshold' => 100,
-        ]);
-
         $this->product = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 902.99, 'stock_quantity' => 5]);
         $this->product->colors()->create(['name' => 'Full Moon Bronze Patina', 'hex' => '#A87C4F', 'sort_order' => 1]);
     }
@@ -38,7 +28,6 @@ class OrderApiTest extends TestCase
     {
         return array_replace_recursive([
             'items' => [['productId' => 'kh-00001', 'color' => 'Full Moon Bronze Patina', 'size' => '', 'quantity' => 1]],
-            'deliveryMethod' => 'standard',
             'paymentMethod' => 'cod',
             'currency' => 'NPR',
             'shippingAddress' => [
@@ -61,7 +50,7 @@ class OrderApiTest extends TestCase
             'order' => [
                 'orderReference', 'createdAt',
                 'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'priceNpr', 'lineTotal', 'lineTotalNpr']],
-                'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod' => ['id', 'name', 'deliveryTime', 'price', 'freeThreshold']],
+                'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'],
                 'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'],
                 'currency', 'exchangeRate',
                 'shippingAddress' => ['fullName', 'email', 'phone', 'address', 'city', 'province', 'postalCode', 'country', 'orderNotes'],

@@ -249,34 +249,5 @@
       "currency_base": "USD",
       "is_active": true
     }
-  ],
-  "shipping_zones": [
-    {
-      "name": "Worldwide",
-      "is_worldwide": true,
-      "countries": [],
-      "sort_order": 1,
-      "is_active": true,
-      "methods": [
-        {
-          "code": "standard",
-          "name": "Standard Worldwide Courier",
-          "delivery_time": "5–9 Business Days",
-          "price": 15,
-          "free_threshold": 100,
-          "sort_order": 1,
-          "is_active": true
-        },
-        {
-          "code": "express",
-          "name": "DHL Express Priority Air",
-          "delivery_time": "3–5 Business Days",
-          "price": 35,
-          "free_threshold": 500,
-          "sort_order": 2,
-          "is_active": true
-        }
-      ]
-    }
   ]
 }

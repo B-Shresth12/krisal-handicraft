@@ -31,7 +31,7 @@ public storefront and no API in this repository.
 - Filament resources are split into `Schemas/` (forms) and `Tables/` classes, one folder per entity, with `Pages/` beside them.
 - Domain enums live in `app/Enums` (`Currency`, `StockStatus`). Money fields follow USD + optional whole-rupee NPR override: see `docs/currency.md`.
 - `App\Services\CurrencyConverter` is a memoized singleton and the only place USD→NPR rates are read. Never hardcode a rate; the single-row `store_settings.usd_to_npr_rate` entry defaults to 135.
-- `config/shop.php` holds tunables such as low-stock threshold; `config/countries.php` holds ISO-3166 countries for address/shipping forms.
+- `config/shop.php` holds tunables such as low-stock threshold; `config/countries.php` holds ISO-3166 countries for address forms (`ClientCountry::isoCode()` resolves names).
 - `routes/web.php` only defines `/`. Filament routes are vendor routes, so `php artisan route:list --except-vendor` will not show `/admin`.
 - Vite inputs are `resources/css/app.css` and `resources/js/app.js`. The Filament panel intentionally has no custom Vite theme.
 

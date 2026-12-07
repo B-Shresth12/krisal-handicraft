@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ResetPasswordRequest;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Http\Resources\Api\CustomerResource;
-use App\Services\ShippingResolver;
 use App\Support\ApiResponse;
+use App\Support\ClientCountry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,13 +20,13 @@ class ProfileController extends Controller
         return ApiResponse::make(['customer' => CustomerResource::make($request->user('customer'))->resolve()]);
     }
 
-    public function update(UpdateProfileRequest $request, ShippingResolver $shipping): JsonResponse
+    public function update(UpdateProfileRequest $request): JsonResponse
     {
         $customer = $request->user('customer');
         $data = $request->validated();
 
         if (array_key_exists('country', $data)) {
-            $data['country'] = $shipping->isoCode($data['country']);
+            $data['country'] = ClientCountry::isoCode($data['country']);
         }
 
         $customer->fill($data)->save();

@@ -209,24 +209,20 @@ class ProductApiTest extends TestCase
         $this->getJson('/api/v1/products/3')->assertNotFound();
     }
 
-    public function test_category_filter_matches_slug_name_substring_and_collection_slug(): void
+    public function test_category_filter_returns_only_products_of_that_category(): void
     {
-        $chakra = $this->makeProduct(['public_id' => '1']);
-        $other = Product::factory()->create(['public_id' => '2']);
-        $collectionProduct = Product::factory()->create(['public_id' => '3']);
-        $collection = Collection::factory()->create(['slug' => 'full-moon-bowl']);
-        $collectionProduct->collections()->attach($collection);
+        $this->makeProduct(['public_id' => '1']); // category chakra-set, collection chakra-set
+        $gong = Category::factory()->create(['slug' => 'gong', 'name' => 'Gong']);
+        $inCollectionOnly = Product::factory()->create(['public_id' => '2', 'category_id' => $gong->id]);
+        $inCollectionOnly->collections()->attach(Collection::query()->where('slug', 'chakra-set')->firstOrFail());
 
-        $ids = fn (string $category): array => array_column(
-            $this->getJson('/api/v1/products?category='.$category)->assertOk()->json('products'),
-            'id',
-        );
+        $products = $this->getJson('/api/v1/products?category=chakra-set')->assertOk()->json('products');
 
-        $this->assertSame(['1'], $ids('chakra-set'));
-        $this->assertSame(['1'], $ids('Chakra'));
-        $this->assertSame(['3'], $ids('full-moon-bowl'));
-        $this->assertCount(3, $ids('all'));
-        $this->assertNotContains('2', $ids('chakra-set'));
+        $this->assertSame(['1'], array_column($products, 'id'));
+        $this->assertSame(['chakra-set'], array_values(array_unique(array_column($products, 'categorySlug'))));
+        $this->getJson('/api/v1/products?category=Chakra')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/api/v1/products?category=all')->assertOk()->assertJsonPath('total', 2);
+        $this->getJson('/api/v1/products?collection=chakra-set')->assertOk()->assertJsonPath('total', 2);
     }
 
     public function test_collection_and_search_filters(): void
@@ -246,6 +242,25 @@ class ProductApiTest extends TestCase
         $this->getJson('/api/v1/products?search=missing')
             ->assertOk()
             ->assertJsonPath('total', 0);
+    }
+
+    public function test_search_treats_like_wildcards_and_backslash_literally(): void
+    {
+        Product::factory()->create(['public_id' => '1', 'name' => '100% Copper Bowl']);
+        Product::factory()->create(['public_id' => '2', 'name' => 'Tingsha_Pair']);
+        Product::factory()->create(['public_id' => '3', 'name' => 'Path\Bell']);
+        Product::factory()->create(['public_id' => '4', 'name' => 'Plain Gong']);
+
+        $ids = fn (string $term): array => array_column(
+            $this->getJson('/api/v1/products?search='.rawurlencode($term))->assertOk()->json('products'),
+            'id',
+        );
+
+        $this->assertSame(['1'], $ids('%'));
+        $this->assertSame(['2'], $ids('_'));
+        $this->assertSame(['3'], $ids('\\'));
+        $this->assertSame([], $ids('!'));
+        $this->assertSame(['1'], $ids('0% c'));
     }
 
     public function test_price_and_rating_filters_are_inclusive(): void

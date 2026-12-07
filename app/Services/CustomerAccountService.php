@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Resources\Api\CustomerResource;
 use App\Models\Customer;
+use App\Support\ClientCountry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,6 @@ class CustomerAccountService
     public const TOKEN_ABILITY = 'customer';
 
     public function __construct(
-        private readonly ShippingResolver $shipping,
         private readonly EmailVerificationService $verification,
     ) {}
 
@@ -47,7 +47,7 @@ class CustomerAccountService
             }
 
             if (filled($data['country'] ?? null)) {
-                $customer->country = $this->shipping->isoCode($data['country']);
+                $customer->country = ClientCountry::isoCode($data['country']);
             }
 
             // Claiming a guest row does not prove ownership of the inbox.

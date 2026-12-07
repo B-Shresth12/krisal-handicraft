@@ -12,16 +12,13 @@ use Illuminate\Support\Collection;
  * stateless quote endpoint and by checkout, so the numbers on the cart page
  * and the persisted order can never disagree.
  *
- * All decisions (coupon eligibility, free shipping) are made in USD; the NPR
+ * All decisions (coupon eligibility) are made in USD; the NPR
  * figures are derived from the line-level NPR amounts.
  */
 class OrderPricingService
 {
-    public const DEFAULT_DELIVERY_METHOD = 'standard';
-
     public function __construct(
         private readonly ProductCatalogService $catalog,
-        private readonly ShippingResolver $shipping,
     ) {}
 
     /**
@@ -38,7 +35,7 @@ class OrderPricingService
     }
 
     /**
-     * @param  array{items: array<int, array<string, mixed>>, couponCode?: string|null, deliveryMethod?: string|null, country?: string|null}  $input
+     * @param  array{items: array<int, array<string, mixed>>, couponCode?: string|null}  $input
      * @return array{
      *     items: array<int, array<string, mixed>>,
      *     totals: array<string, mixed>,
@@ -55,6 +52,8 @@ class OrderPricingService
 
         $issues = [];
         $items = [];
+        $subtotal = 0.0;
+        $subtotalNpr = 0;
 
         foreach ($lines as $line) {
             $product = $products->get((string) ($line['productId'] ?? ''));
@@ -73,6 +72,7 @@ class OrderPricingService
             $quantity = max(1, (int) ($line['quantity'] ?? 1));
             $color = trim((string) ($line['color'] ?? ''));
             $size = trim((string) ($line['size'] ?? ''));
+            $issueCount = count($issues);
 
             foreach ($this->optionIssues($product, $color, $size) as $issue) {
                 $issues[] = $this->issue($line, $issue['code'], $issue['message'], null);
@@ -101,59 +101,37 @@ class OrderPricingService
                 'lineTotal' => $lineTotal,
                 'lineTotalNpr' => $priceNpr * $quantity,
             ];
+
+            // Lines with issues are listed but left out of the totals (KH-24); checkout rejects them with 409.
+            if (count($issues) === $issueCount) {
+                $subtotal += $lineTotal;
+                $subtotalNpr += $priceNpr * $quantity;
+            }
         }
 
-        $subtotal = round(array_sum(array_column($items, 'lineTotal')), 2);
-        $subtotalNpr = (int) array_sum(array_column($items, 'lineTotalNpr'));
+        $subtotal = round($subtotal, 2);
 
         $couponResult = $this->resolveCoupon($input['couponCode'] ?? null, $subtotal);
         $discount = $couponResult['discount'];
 
-        $method = $this->shipping->method(
-            $input['country'] ?? null,
-            $this->deliveryCode($input['deliveryMethod'] ?? null),
-        );
-
-        $shipping = 0.0;
-        $shippingNpr = 0;
-        $shippingMethod = null;
-
-        if ($method !== null) {
-            $isFree = $method->free_threshold !== null
-                && $subtotal >= (float) $method->free_threshold;
-
-            $shipping = $isFree ? 0.0 : (float) $method->price;
-            $shippingNpr = $isFree ? 0 : (int) $method->effective_price_npr;
-
-            $shippingMethod = [
-                'id' => $method->code,
-                'name' => $method->name,
-                'deliveryTime' => (string) $method->delivery_time,
-                'price' => (float) $method->price,
-            ];
-
-            if ($method->free_threshold !== null) {
-                $shippingMethod['freeThreshold'] = (float) $method->free_threshold;
-            }
-        }
-
-        $total = max(0.0, round($subtotal + $shipping - $discount, 2));
+        // Shipping was removed (decision KH-03); the zero fields keep the response shape.
+        $total = max(0.0, round($subtotal - $discount, 2));
         $discountNpr = $this->nprDiscount($couponResult['model'], $subtotalNpr);
-        $totalNpr = max(0, $subtotalNpr + $shippingNpr - $discountNpr);
+        $totalNpr = max(0, $subtotalNpr - $discountNpr);
 
         return [
             'items' => $items,
             'totals' => [
                 'subtotal' => $subtotal,
-                'shipping' => $shipping,
+                'shipping' => 0.0,
                 'estimatedTax' => 0,
                 'discount' => $discount,
                 'total' => $total,
-                'shippingMethod' => $shippingMethod,
+                'shippingMethod' => null,
             ],
             'totalsNpr' => [
                 'subtotal' => $subtotalNpr,
-                'shipping' => $shippingNpr,
+                'shipping' => 0,
                 'estimatedTax' => 0,
                 'discount' => $discountNpr,
                 'total' => $totalNpr,
@@ -217,13 +195,6 @@ class OrderPricingService
             'unavailable' => 'unavailable',
             default => 'insufficient_stock',
         };
-    }
-
-    private function deliveryCode(mixed $deliveryMethod): string
-    {
-        $code = trim((string) $deliveryMethod);
-
-        return $code !== '' ? $code : self::DEFAULT_DELIVERY_METHOD;
     }
 
     /**

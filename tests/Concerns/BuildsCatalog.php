@@ -7,8 +7,6 @@ use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Product;
 use App\Models\Review;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 
@@ -24,10 +22,6 @@ trait BuildsCatalog
     protected function buildCatalog(int $products = 10): \Illuminate\Support\Collection
     {
         StoreSetting::current();
-
-        $zone = ShippingZone::factory()->worldwide()->create();
-        ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'standard', 'price' => 15, 'free_threshold' => 100, 'sort_order' => 1]);
-        ShippingMethod::factory()->create(['shipping_zone_id' => $zone->id, 'code' => 'express', 'price' => 35, 'free_threshold' => null, 'sort_order' => 2]);
 
         $categories = Category::factory()->count(3)->create();
         $collections = Collection::factory()->count(3)->create(['is_active' => true]);

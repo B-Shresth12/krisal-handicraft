@@ -3,8 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Enums\PaymentMethod;
-use App\Services\ShippingResolver;
-use Illuminate\Contracts\Validation\Validator;
+use App\Rules\KnownCountry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,7 +45,6 @@ class PlaceOrderRequest extends FormRequest
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
 
             'couponCode' => ['nullable', 'string', 'max:100'],
-            'deliveryMethod' => ['nullable', 'string', 'max:100'],
             'paymentMethod' => ['required', Rule::enum(PaymentMethod::class)->only(PaymentMethod::enabled())],
             'currency' => ['required', Rule::in(['USD', 'NPR'])],
             'useShippingForBilling' => ['required', 'boolean'],
@@ -64,7 +62,7 @@ class PlaceOrderRequest extends FormRequest
                 'string',
                 'min:2',
                 'max:120',
-                $this->knownCountry(),
+                new KnownCountry,
             ],
             'shippingAddress.orderNotes' => ['nullable', 'string', 'max:400'],
 
@@ -92,53 +90,7 @@ class PlaceOrderRequest extends FormRequest
             ],
             'billingAddress.province' => ['nullable', 'string', 'max:100'],
             'billingAddress.postalCode' => ['nullable', 'string', 'max:20'],
-            'billingAddress.country' => ['nullable', 'string', 'max:120', $this->knownCountry()],
+            'billingAddress.country' => ['nullable', 'string', 'max:120', new KnownCountry],
         ];
-    }
-
-    /**
-     * @return array<int, callable>
-     */
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty()) {
-                    return;
-                }
-
-                $resolver = app(ShippingResolver::class);
-                $iso = $resolver->isoCode($this->input('shippingAddress.country'));
-
-                if ($iso === null) {
-                    return;
-                }
-
-                $code = filled($this->input('deliveryMethod'))
-                    ? (string) $this->input('deliveryMethod')
-                    : 'standard';
-
-                $methods = $resolver->methodsForIso($iso);
-
-                if ($methods->isEmpty() || ! $methods->contains('code', $code)) {
-                    $validator->errors()->add(
-                        'deliveryMethod',
-                        'The selected delivery method is not available for this country.',
-                    );
-                }
-            },
-        ];
-    }
-
-    /**
-     * Accept a country name or an ISO-2 code.
-     */
-    private function knownCountry(): callable
-    {
-        return function (string $attribute, mixed $value, callable $fail): void {
-            if (! is_string($value) || app(ShippingResolver::class)->isoCode($value) === null) {
-                $fail('The selected country is not recognised.');
-            }
-        };
     }
 }

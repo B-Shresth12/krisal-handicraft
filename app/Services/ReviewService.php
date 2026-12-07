@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Storefront reviews: submitted as pending (moderated in Filament), one per
- * customer and product. The product's stored rating/review_count are left
- * alone; the summary is computed from approved reviews.
+ * customer and product. The product's rating/review_count are synced from
+ * approved reviews by the Review model (KH-13).
  */
 class ReviewService
 {

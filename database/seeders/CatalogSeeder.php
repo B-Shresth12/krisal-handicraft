@@ -109,8 +109,6 @@ class CatalogSeeder extends Seeder
                     'compare_at_price_npr' => null,
                     'category_id' => $categories[$row['category_slug']],
                     'stock_quantity' => $row['stock_quantity'],
-                    'rating' => $row['rating'],
-                    'review_count' => $row['review_count'],
                     'is_bestseller' => $row['is_bestseller'],
                     'is_new_arrival' => $row['is_new_arrival'],
                     'is_active' => $row['is_active'],

@@ -8,7 +8,7 @@ Conventions:
 - "Omitted when empty" keys are left out, never `null`. Arrays are always present; `specifications` is always an object (`{}` when empty).
 - Image URLs are absolute (built on `APP_URL`). Only active, non-deleted products/categories/collections are exposed.
 - CORS: origins from `FRONTEND_URLS`, methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With, Authorization, X-Guest-Token`, no credentials; preflights cached for 24 h.
-- HTTP caching: public catalog GETs (products, categories, collections, reviews, shipping methods, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. `/bootstrap` and `/shipping/methods` add `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
+- HTTP caching: public catalog GETs (products, categories, collections, reviews, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. `/bootstrap` adds `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
 - Rate limits (per IP): all routes 120/min; `POST /orders` 10/min; `POST /newsletter/subscribe` 5/min; `GET /orders/{reference}` 20/min.
 
 ## Errors
@@ -145,7 +145,7 @@ Approved only, `sort_order`.
 
 ### `GET /bootstrap` → 200
 
-Cached 60 s per detected country; invalidated when store settings, team members, production partners, shipping zones or methods are saved/deleted. `detectedCountry` comes only from the `CF-IPCountry` header (else `null`); `suggested` is `NPR` for `NP`, otherwise `USD`.
+Cached 60 s per detected country; invalidated when store settings, team members, production partners or reviews are saved/deleted. `metrics.rating`/`reviewCount` fall back to the approved-review average/count when Store Settings leaves them empty. `detectedCountry` comes only from the `CF-IPCountry` header (else `null`); `suggested` is `NPR` for `NP`, otherwise `USD`.
 
 ```json
 {
@@ -172,9 +172,6 @@ Cached 60 s per detected country; invalidated when store settings, team members,
     "contact": { "location": "...", "email": "support@krisalhandicraft.com", "socialLinks": { "instagram": "...", "facebook": "..." } }
   },
   "currency": { "base": "USD", "usdToNprRate": 135, "detectedCountry": "NP", "suggested": "NPR" },
-  "shippingMethods": [
-    { "id": "standard", "name": "Standard Worldwide Courier", "deliveryTime": "5–9 Business Days", "price": 15, "freeThreshold": 100, "priceNpr": 2025, "freeThresholdNpr": 13500 }
-  ],
   "paymentMethods": [
     { "id": "cod", "name": "Cash on Delivery (Kathmandu Valley)", "description": "Pay in person after inspecting your handcrafted instrument upon arrival." },
     { "id": "fonepay", "name": "Bank Wire / Fonepay QR Transfer", "description": "Direct settlement via Nepal QR, eSewa, Khalti, or SWIFT transfer." },
@@ -184,12 +181,18 @@ Cached 60 s per detected country; invalidated when store settings, team members,
 }
 ```
 
-### `GET /shipping/methods?country=Nepal` → 200 | 422
+### `POST /contact` → 201 | 422 | 429
 
-`country` is a name or ISO-2 code; unknown → 422 on `country`. Country zone, else the worldwide zone. `freeThreshold`/`freeThresholdNpr` omitted when the method has none.
+Throttle `contact` (3/min per IP). Stored in `contact_messages` and listed in admin under Content › Contact messages.
 
 ```json
-{ "methods": [ { "id": "standard", "name": "...", "deliveryTime": "5–9 Business Days", "price": 15, "freeThreshold": 100, "priceNpr": 2025, "freeThresholdNpr": 13500 } ], "source": "LARAVEL_API" }
+{ "name": "Asha", "email": "asha@example.com", "message": "Do you ship to Canada?" }
+```
+
+Rules: `name` 2–100, `email` email ≤190, `message` 10–5000 (all trimmed). 201 body:
+
+```json
+{ "sent": true, "message": "Thank you for reaching out. We will reply by email soon.", "source": "LARAVEL_API" }
 ```
 
 ### `POST /newsletter/subscribe` → 201 | 200 | 422
@@ -198,7 +201,7 @@ Cached 60 s per detected country; invalidated when store settings, team members,
 { "email": "a@b.com", "source": "home" }
 ```
 
-`source` is `home|footer` (default `home`). 201 for a new subscriber, 200 if it already existed (re-subscribes). Body both times:
+`source` is optional, `home|footer` (default `home`), and is stored on the subscriber. 201 for a new subscriber, 200 if it already existed (re-subscribes). Body both times:
 
 ```json
 { "subscribed": true, "message": "Thank you for subscribing to Krisal Handicraft updates.", "source": "LARAVEL_API" }
@@ -216,9 +219,7 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
     { "lineId": "kh-00001_full moon bronze patina_complete 7-bowl set (4–9 inch)", "productId": "kh-00001",
       "color": "Full Moon Bronze Patina", "size": "Complete 7-Bowl Set (4–9 inch)", "quantity": 1, "addedAt": 1763400000000 }
   ],
-  "couponCode": "KRISAL10",
-  "deliveryMethod": "standard",
-  "country": "Nepal"
+  "couponCode": "KRISAL10"
 }
 ```
 
@@ -241,7 +242,7 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
   ],
   "totals": {
     "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 90.3, "total": 812.69,
-    "shippingMethod": { "id": "standard", "name": "Standard Worldwide Courier", "deliveryTime": "5–9 Business Days", "price": 15, "freeThreshold": 100 }
+    "shippingMethod": null
   },
   "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 12190, "total": 109714 },
   "coupon": { "code": "KRISAL10", "type": "percent", "value": 10, "label": "KRISAL10 (10% Off)" },
@@ -254,7 +255,8 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
 - Missing/inactive products are dropped from `items` and reported in `issues`; other problem lines stay in `items` and are also reported.
 - Issue shape: `{ "lineId", "productId", "code": "unavailable|out_of_stock|insufficient_stock|invalid_color|invalid_size", "message", "available": number|null }`.
 - Invalid/expired/ineligible coupon: `coupon: null`, `discount: 0`, `couponError: "Invalid or expired coupon code."` (or the minimum-order message), still 200.
-- Free shipping and coupon eligibility are decided in USD. `totalsNpr.shipping` is 0 whenever USD shipping is 0.
+- Lines with an issue stay in `items` but are left out of `subtotal`/`total` (both currencies); `POST /orders` still answers 409 for them.
+- Shipping was removed (2026-12-07): `shipping` is always 0 and `shippingMethod` is always `null`; the keys stay for compatibility. `deliveryMethod`/`country` in the body are ignored. Coupon eligibility is decided in USD.
 
 ### `POST /orders` → 201 | 200 (idempotent replay) | 409 | 422 | 429
 
@@ -277,7 +279,7 @@ Optional header `Idempotency-Key` (≤ 100 chars). Client totals, prices and car
 }
 ```
 
-Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `deliveryMethod` available for that country; `paymentMethod` `cod|fonepay|card`; `currency` `USD|NPR`; when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
+Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `paymentMethod` `cod|fonepay|card`; `currency` `USD|NPR`; when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
 
 201 body (also returned by an idempotent replay with 200 and by `GET /orders/{reference}`):
 
@@ -288,8 +290,7 @@ Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email �
     "orderReference": "KRISAL-2026-00001",
     "createdAt": "2026-11-20T10:15:30+00:00",
     "items": [ /* quote item objects, lineId = "{productId}_{color|default}_{size|standard}" lowercased, addedAt = 0 */ ],
-    "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 90.3, "total": 812.69,
-                "shippingMethod": { "id": "standard", "name": "Standard Worldwide Courier", "deliveryTime": "5–9 Business Days", "price": 15, "freeThreshold": 100 } },
+    "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 90.3, "total": 812.69, "shippingMethod": null },
     "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 12190, "total": 109714 },
     "currency": "NPR",
     "exchangeRate": 135,
@@ -401,17 +402,16 @@ The reset email links to `FRONTEND_URL/reset-password?token=...&email=...`.
 
 ## Server cart (guest|auth, throttle `cart`)
 
-Every cart endpoint returns the same body: the `/cart/quote` body plus `itemCount` and `deliveryMethod`. Prices are always computed live.
+Every cart endpoint returns the same body: the `/cart/quote` body plus `itemCount`. Prices are always computed live.
 
 ```json
 {
   "items": [ /* EnrichedCartItem; lineId = lowercase "{productId}_{color|default}_{size|standard}", addedAt = epoch ms */ ],
   "itemCount": 1,
-  "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 0, "total": 902.99, "shippingMethod": { "id": "standard", "name": "...", "deliveryTime": "...", "price": 15, "freeThreshold": 100 } },
+  "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 0, "total": 902.99, "shippingMethod": null },
   "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 0, "total": 121904 },
   "coupon": null,
   "couponError": null,
-  "deliveryMethod": "standard",
   "issues": [],
   "source": "LARAVEL_API"
 }
@@ -426,7 +426,6 @@ Every cart endpoint returns the same body: the `/cart/quote` body plus `itemCoun
 | DELETE | `/cart` | – | 200 (empty cart) | |
 | PUT | `/cart/coupon` | `{code}` | 200 | 422 `{"errors": {"code": ["Invalid or expired coupon code."]}}` |
 | DELETE | `/cart/coupon` | – | 200 | |
-| PUT | `/cart/shipping` | `{deliveryMethod, country?}` | 200 | 422 on `deliveryMethod` / `country` |
 | POST | `/cart/import` | `{items: [{productId, color?, size?, quantity}]}` | 200 (unknown/inactive products skipped) | 422 malformed |
 | POST | `/cart/merge` | auth + `X-Guest-Token` | 200 (quantities summed, capped at 99; customer's coupon kept, else the guest's; guest cart deleted; idempotent) | 401, 422 `guest_token_required` |
 

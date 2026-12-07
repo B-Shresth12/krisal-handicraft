@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Support\ClientCountry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,6 @@ class PlaceOrderService
 {
     public function __construct(
         private readonly OrderPricingService $pricing,
-        private readonly ShippingResolver $shipping,
         private readonly StockService $stock,
         private readonly OrderReferenceGenerator $references,
         private readonly CurrencyConverter $converter,
@@ -110,8 +110,6 @@ class PlaceOrderService
         $quote = $this->pricing->quote([
             'items' => $lines,
             'couponCode' => $data['couponCode'] ?? null,
-            'deliveryMethod' => $data['deliveryMethod'] ?? null,
-            'country' => $data['shippingAddress']['country'] ?? null,
         ]);
 
         if ($quote['issues'] !== []) {
@@ -126,20 +124,13 @@ class PlaceOrderService
         $paymentMethod = PaymentMethod::from($data['paymentMethod']);
         $currency = Currency::from($data['currency']);
 
-        $iso = $this->shipping->isoCode($data['shippingAddress']['country']);
+        $iso = ClientCountry::isoCode($data['shippingAddress']['country']);
 
         if ($iso === null) {
             throw ValidationException::withMessages([
                 'shippingAddress.country' => 'The selected country is not recognised.',
             ]);
         }
-
-        $method = $this->shipping->method(
-            $data['shippingAddress']['country'],
-            filled($data['deliveryMethod'] ?? null)
-                ? $data['deliveryMethod']
-                : OrderPricingService::DEFAULT_DELIVERY_METHOD,
-        );
 
         // A signed-in shopper owns the order; guests are matched by email.
         $customer = $owner ?? $this->upsertCustomer($data['shippingAddress'], $iso);
@@ -153,8 +144,7 @@ class PlaceOrderService
             'customer_id' => $customer->getKey(),
             'coupon_id' => $coupon?->getKey(),
             'coupon_code' => $coupon?->code,
-            'shipping_method_id' => $method?->getKey(),
-            'shipping_method_name' => $method?->name,
+            'shipping_method_name' => null,
             'shipping_method_snapshot' => $quote['totals']['shippingMethod'],
             'status' => OrderStatus::Pending,
             'payment_status' => PaymentStatus::Pending,

@@ -21,7 +21,6 @@ class CartService
     public function __construct(
         private readonly OrderPricingService $pricing,
         private readonly ProductCatalogService $catalog,
-        private readonly ShippingResolver $shipping,
     ) {}
 
     /**
@@ -58,8 +57,6 @@ class CartService
         $quote = $this->pricing->quote([
             'items' => $this->lines($items),
             'couponCode' => $cart?->coupon_code,
-            'deliveryMethod' => $cart?->delivery_method,
-            'country' => $cart?->country,
         ]);
 
         return [
@@ -69,7 +66,6 @@ class CartService
             'totalsNpr' => $quote['totalsNpr'],
             'coupon' => $quote['coupon'],
             'couponError' => $quote['couponError'],
-            'deliveryMethod' => $cart?->delivery_method ?? OrderPricingService::DEFAULT_DELIVERY_METHOD,
             'issues' => $quote['issues'],
         ];
     }
@@ -157,8 +153,6 @@ class CartService
         $quote = $this->pricing->quote([
             'items' => $this->lines($cart->items()->with('product:id,public_id')->get()),
             'couponCode' => $code,
-            'deliveryMethod' => $cart->delivery_method,
-            'country' => $cart->country,
         ]);
 
         if ($quote['coupon'] === null) {
@@ -171,17 +165,6 @@ class CartService
     public function removeCoupon(Cart $cart): void
     {
         $cart->forceFill(['coupon_code' => null])->save();
-    }
-
-    public function setShipping(Cart $cart, string $method, ?string $country): void
-    {
-        if (! $this->shipping->methods($country)->contains('code', $method)) {
-            throw ValidationException::withMessages([
-                'deliveryMethod' => 'The selected delivery method is not available for this country.',
-            ]);
-        }
-
-        $cart->forceFill(['delivery_method' => $method, 'country' => $country])->save();
     }
 
     /**

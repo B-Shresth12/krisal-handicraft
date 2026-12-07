@@ -3,8 +3,6 @@
 namespace Tests\Feature\Api;
 
 use App\Models\ProductionPartner;
-use App\Models\ShippingMethod;
-use App\Models\ShippingZone;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,17 +65,6 @@ class BootstrapApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $zone = ShippingZone::factory()->worldwide()->create(['sort_order' => 1]);
-
-        ShippingMethod::factory()->create([
-            'shipping_zone_id' => $zone->id,
-            'code' => 'standard',
-            'name' => 'Standard Worldwide Courier',
-            'delivery_time' => '5-9 Business Days',
-            'price' => 15,
-            'free_threshold' => 100,
-            'sort_order' => 1,
-        ]);
     }
 
     public function test_bootstrap_returns_the_full_storefront_payload(): void
@@ -101,14 +88,13 @@ class BootstrapApiTest extends TestCase
         $response->assertJsonPath('currency.usdToNprRate', 135);
         $response->assertJsonPath('currency.detectedCountry', null);
         $response->assertJsonPath('currency.suggested', 'USD');
-        $response->assertJsonPath('shippingMethods.0.id', 'standard');
         $response->assertJsonPath('paymentMethods.0.id', 'cod');
         $response->assertJsonCount(1, 'paymentMethods');
 
         $payload = $response->json();
 
         $this->assertSame(
-            ['store', 'currency', 'shippingMethods', 'paymentMethods', 'source'],
+            ['store', 'currency', 'paymentMethods', 'source'],
             array_keys($payload),
         );
         $this->assertSame([
@@ -128,9 +114,6 @@ class BootstrapApiTest extends TestCase
             array_keys($payload['store']['about']['teamMembers'][0]),
         );
         $this->assertSame(4.5, $payload['store']['metrics']['rating']);
-        $this->assertSame(15, $payload['shippingMethods'][0]['price']);
-        $this->assertSame(2025, $payload['shippingMethods'][0]['priceNpr']);
-        $this->assertSame(13500, $payload['shippingMethods'][0]['freeThresholdNpr']);
     }
 
     public function test_the_country_header_selects_the_suggested_currency(): void
@@ -182,7 +165,7 @@ class BootstrapApiTest extends TestCase
         $this->assertSame([], $payload['store']['about']['teamMembers']);
         $this->assertSame([], $payload['store']['about']['productionPartners']);
         $this->assertSame(0, $payload['store']['metrics']['reviewCount']);
-        $this->assertSame([], $payload['shippingMethods']);
+        $this->assertArrayNotHasKey('shippingMethods', $payload);
         $this->assertCount(1, $payload['paymentMethods']);
     }
 }
