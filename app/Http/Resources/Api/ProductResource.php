@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Enums\Currency;
 use App\Models\Product;
+use App\Support\ClientCurrency;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +40,7 @@ class ProductResource extends JsonResource
     {
         /** @var Product $product */
         $product = $this->resource;
+        $currency = ClientCurrency::current();
 
         $images = $product->images
             ->map(fn ($image): string => $this->url($image->path))
@@ -49,10 +52,9 @@ class ProductResource extends JsonResource
             'name' => $product->name,
             'category' => $product->category?->name ?? '',
             'categorySlug' => $product->category?->slug ?? '',
-            'price' => (float) $product->price,
-            'originalPrice' => $product->compare_at_price === null ? null : (float) $product->compare_at_price,
-            'priceNpr' => (int) $product->effective_price_npr,
-            'originalPriceNpr' => $product->effective_compare_at_price_npr,
+            // Only the visitor's currency is ever sent (decided by IP, see ClientCurrency).
+            'price' => $currency === Currency::Npr ? (int) $product->price_npr : (float) $product->price,
+            'currency' => $currency->value,
             'rating' => (float) $product->rating,
             'reviewCount' => (int) $product->review_count,
             'image' => $images[0] ?? '',
@@ -71,10 +73,7 @@ class ProductResource extends JsonResource
             'collectionSlugs' => $product->collections->pluck('slug')->values()->all(),
         ];
 
-        return $this->withoutNulls($payload, [
-            'originalPrice',
-            'originalPriceNpr',
-        ]);
+        return $payload;
     }
 
     /**
@@ -90,22 +89,6 @@ class ProductResource extends JsonResource
         }
 
         return (object) $specifications;
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @param  array<int, string>  $optional
-     * @return array<string, mixed>
-     */
-    private function withoutNulls(array $payload, array $optional): array
-    {
-        foreach ($optional as $key) {
-            if ($payload[$key] === null) {
-                unset($payload[$key]);
-            }
-        }
-
-        return $payload;
     }
 
     private function url(?string $path): string

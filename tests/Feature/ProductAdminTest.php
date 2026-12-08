@@ -47,7 +47,7 @@ class ProductAdminTest extends TestCase
             'public_id' => '1122334455',
             'category_id' => $this->category->id,
             'price' => 100,
-            'price_npr' => null,
+            'price_npr' => 13500,
             'compare_at_price' => null,
             'compare_at_price_npr' => null,
             'stock_quantity' => 5,
@@ -109,13 +109,36 @@ class ProductAdminTest extends TestCase
                 'price' => 60,
                 'price_npr' => 9000,
                 'compare_at_price' => 80,
-                'compare_at_price_npr' => null,
+                'compare_at_price_npr' => 10800,
             ]))
             ->call('create')
             ->assertHasNoFormErrors();
 
-        // 80 * 135 = 10800, which is above the 9000 NPR price override.
-        $this->assertSame(10800, Product::where('public_id', '1122334455')->firstOrFail()->effective_compare_at_price_npr);
+        $this->assertSame('10800.00', Product::where('public_id', '1122334455')->firstOrFail()->compare_at_price_npr);
+    }
+
+    public function test_npr_price_is_required_and_never_converted(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState(['price_npr' => null]))
+            ->call('create')
+            ->assertHasFormErrors(['price_npr' => 'required'])
+            ->assertSee('Please enter the price in NPR.');
+
+        $this->assertDatabaseMissing('products', ['public_id' => '1122334455']);
+    }
+
+    public function test_compare_at_price_needs_both_currencies(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState(['compare_at_price' => 120]))
+            ->call('create')
+            ->assertHasFormErrors(['compare_at_price_npr' => 'required']);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productState(['compare_at_price_npr' => 16000]))
+            ->call('create')
+            ->assertHasFormErrors(['compare_at_price' => 'required']);
     }
 
     public function test_active_product_requires_an_image(): void
@@ -171,8 +194,7 @@ class ProductAdminTest extends TestCase
 
         $this->assertSame('100.00', $product->price);
         $this->assertSame('14000.00', $product->price_npr);
-        $this->assertSame(14000, $product->effective_price_npr);
-        $this->assertSame(16500, $product->effective_compare_at_price_npr);
+        $this->assertSame('16500.00', $product->compare_at_price_npr);
         $this->assertTrue($product->category->is($this->category));
     }
 
@@ -230,7 +252,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame('warning', ProductResource::getNavigationBadgeColor());
     }
 
-    public function test_catalog_seeder_creates_expected_counts_and_leaves_npr_null(): void
+    public function test_catalog_seeder_creates_expected_counts_with_npr_prices(): void
     {
         Storage::fake('public');
 
@@ -253,7 +275,11 @@ class ProductAdminTest extends TestCase
             ->count());
         $this->assertSame(0, Product::query()->where('stock_quantity', '<=', 0)->count());
 
-        $this->assertSame(0, Product::query()->whereNotNull('price_npr')->count());
-        $this->assertSame(0, Product::query()->whereNotNull('compare_at_price_npr')->count());
+        // Sample NPR prices are seeded for every product (and every compare-at price).
+        $this->assertSame(41, Product::query()->whereNotNull('price_npr')->count());
+        $this->assertSame(
+            Product::query()->whereNotNull('compare_at_price')->count(),
+            Product::query()->whereNotNull('compare_at_price_npr')->count(),
+        );
     }
 }

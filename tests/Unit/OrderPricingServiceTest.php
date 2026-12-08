@@ -58,7 +58,7 @@ class OrderPricingServiceTest extends TestCase
         $this->assertSame(1763400000000, $quote['items'][0]['addedAt']);
     }
 
-    public function test_fixed_coupon_uses_usd_value_and_effective_npr_value(): void
+    public function test_fixed_coupon_uses_its_usd_and_npr_values(): void
     {
         $this->product(['price' => 40]);
         Coupon::factory()->fixed(50)->create(['code' => 'FIFTY']);

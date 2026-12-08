@@ -6,8 +6,8 @@ One line per decision, in roughly the order they were made.
 
 - Roles/permissions are out of scope for this stage; every active staff user can access every resource.
 - No public API, storefront, React code, or auth tokens are built in this repository.
-- USD is the required source of truth for every amount; `<field>_npr` is an optional whole-rupee override.
-- Effective NPR is always the override when present, otherwise `CurrencyConverter::usdToNpr(usd)`; `135` is never hardcoded.
+- Every amount is entered twice by the admin: USD in `<field>` and whole rupees in `<field>_npr`. Nothing is converted and there is no exchange-rate setting. `products.price_npr` is required (NOT NULL, form says "Please enter the price in NPR."); optional pairs (compare-at, coupon minimum, fixed coupon value) are all-or-nothing. (Changed 2026-12-08: previously NPR was an optional override of USD x a store rate; the migration `remove_currency_conversion` filled blank NPR amounts once at the last rate and dropped `store_settings.usd_to_npr_rate`.)
+- The API sends each amount only in the visitor's currency (`App\Support\ClientCurrency`: NPR when the client country is `NP`, else USD; one lookup per request). Responses never contain the other region's price or the compare-at price. `OrderPricingService::quote()` still computes both currencies (orders store both); `present()` strips the response to one. The coupon minimum and wording follow the visitor's currency. Orders are shown in their own `display_currency`, which is the visitor's currency at checkout (not sent by the client). Product responses are server-cached per currency and carry `Vary: CF-IPCountry`, or `private` when the country came from GeoIP.
 - Migrations are additive and every `down()` reverses its `up()`; `migrate:fresh/refresh/reset` and `db:wipe` are never run.
 - `symfony/intl` is not installed, so the ISO 3166-1 alpha-2 list lives in `config/countries.php`.
 - Models use PHP attributes (`#[Fillable]`); resources keep `Schemas/` and `Tables/` classes per entity.
@@ -33,7 +33,7 @@ One line per decision, in roughly the order they were made.
 
 - Coupon codes are stored uppercase and compared case-insensitively.
 - `percent` coupons use `value` as a 1-100 percentage and have no NPR field.
-- `fixed` coupons store USD in `value` plus an optional whole-rupee `value_npr` override.
+- `fixed` coupons store USD in `value` and whole rupees in `value_npr` (required for fixed coupons).
 - Coupon columns were aligned to the shared vocabulary (`min_subtotal`, `max_uses`, `max_uses_per_email`) with a guarded additive migration rather than editing an already-applied migration.
 - `isCurrentlyValid()` checks only active/schedule/usage; the cart subtotal is checked separately with `meetsMinimum()`.
 - `discountFor()` returns a two-decimal string and never discounts more than the subtotal.
@@ -53,7 +53,7 @@ One line per decision, in roughly the order they were made.
 
 - Customers have no password; guest buyers become customer rows keyed by a lowercased email.
 - Order references come from a per-year `order_counters` row locked with `lockForUpdate` inside a transaction and formatted `KRISAL-YYYY-#####`.
-- Order amounts are immutable snapshots stored in both currencies alongside the exchange-rate snapshot; the admin never recalculates totals.
+- Order amounts are immutable snapshots stored in both currencies (`orders.exchange_rate` is only kept for orders placed before 2026-12-08); the admin never recalculates totals.
 - Status transitions are pending → processing/cancelled, processing → shipped/cancelled, shipped → delivered; delivered and cancelled are final.
 - The order resource has no create or edit page because orders are created by the future manual API, not by staff.
 - Marking a payment paid updates the latest payment row or creates one for the order total.
@@ -106,7 +106,7 @@ One line per decision, in roughly the order they were made.
 - The worldwide zone is the bootstrap shipping list; country-specific zones are only exposed through `/shipping/methods`.
 - Payment options live in `App\Enums\PaymentMethod` (`cod|fonepay|card`) with `provider()` mapping `card` to `stripe`; the checkout will reuse it.
 - `/bootstrap` is cached for 60 seconds under `api.bootstrap.{version}.{country}`; `StorefrontCacheObserver` bumps `api.bootstrap.version` on saved/deleted of StoreSetting, TeamMember, ProductionPartner, ShippingZone and ShippingMethod.
-- The visitor country comes from `CF-IPCountry` only: upper-cased, must be a 2-letter code present in `config/countries.php`; `XX`, blank and anything else is `null`. No third-party lookup.
+- The visitor country comes from `CF-IPCountry` when that header is sent: upper-cased, must be a 2-letter code present in `config/countries.php`; `XX`, blank and anything else is `null`. Without the header (hosting may not be behind Cloudflare) `ClientCountry` looks the client IP up at `shop.geoip.url` (cached per IP: a day, failures 10 minutes); private/loopback IPs use `shop.geoip.local_country`. Any failure is `null`, so the suggestion is USD. Such `/bootstrap` responses are `Cache-Control: private` because they vary by IP. (Changed 2026-12-08: previously CF-IPCountry only, no third-party lookup.)
 - Newsletter subscribe is idempotent: 201 when the row is created, 200 when it already exists (including re-subscribing an unsubscribed address), same body both times.
 
 ## Cart quote and checkout
@@ -208,4 +208,4 @@ One line per decision, in roughly the order they were made.
 - KH-09: `POST /contact` stores messages in `contact_messages` (throttle `contact`, 3/min per IP); admins read them in a list-only Filament resource with mark-read, reply (mailto) and delete. No mail is sent.
 - KH-17: product search escapes `%`, `_` and `!` and uses `ESCAPE '!'` so wildcards are literal on both MySQL and SQLite.
 - KH-24: quote/cart totals exclude lines that have issues; the lines stay listed in `items` and `issues`.
-- KH-23: NPR override inputs warn when the override is more than 5% away from USD × rate (data unchanged).
+- KH-23: (superseded 2026-12-08) the NPR drift warning was removed along with conversion.

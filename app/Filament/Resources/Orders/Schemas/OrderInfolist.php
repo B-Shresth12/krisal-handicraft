@@ -71,9 +71,6 @@ class OrderInfolist
                             ->label('Total (NPR)')
                             ->formatStateUsing(self::npr(...))
                             ->weight('bold'),
-                        TextEntry::make('exchange_rate')
-                            ->label('Rate snapshot')
-                            ->formatStateUsing(fn ($state): string => '1 USD = '.rtrim(rtrim(number_format((float) $state, 4, '.', ''), '0'), '.').' NPR'),
                         TextEntry::make('display_currency')
                             ->label('Display currency')
                             ->badge(),

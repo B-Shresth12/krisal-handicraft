@@ -145,15 +145,10 @@ class QueryBudgetTest extends TestCase
         $product = $this->getJson('/api/v1/products')->assertOk()->json('products.0');
 
         $this->assertSame([
-            'id', 'slug', 'name', 'category', 'categorySlug', 'price', 'priceNpr', 'rating', 'reviewCount',
+            'id', 'slug', 'name', 'category', 'categorySlug', 'price', 'currency', 'rating', 'reviewCount',
             'image', 'images', 'shortDescription', 'description', 'specifications', 'colors', 'sizes',
             'stockStatus', 'stockCount', 'isBestseller', 'isNewArrival', 'collectionSlugs',
         ], array_keys($product));
-
-        // Optional keys appear only when set (and the cache was bumped by the update).
-        Product::query()->first()->update(['compare_at_price' => 99]);
-        $keys = array_keys($this->getJson('/api/v1/products')->json('products.0'));
-        $this->assertSame(['id', 'slug', 'name', 'category', 'categorySlug', 'price', 'originalPrice', 'priceNpr', 'originalPriceNpr'], array_slice($keys, 0, 9));
 
         $this->assertSame(['products', 'total', 'source'], array_keys($this->getJson('/api/v1/products')->json()));
         $this->assertSame(['products', 'total', 'meta', 'source'], array_keys($this->getJson('/api/v1/products?page=1')->json()));

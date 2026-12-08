@@ -74,7 +74,7 @@ class CustomerOrdersAndReviewsApiTest extends TestCase
 
         $page = $this->getJson('/api/v1/me/orders?perPage=1', $auth)->assertOk();
         $page->assertExactJsonStructure([
-            'orders' => [['orderReference', 'createdAt', 'status', 'statusCode', 'paymentStatus', 'paymentMethod', 'currency', 'itemCount', 'total', 'totalNpr']],
+            'orders' => [['orderReference', 'createdAt', 'status', 'statusCode', 'paymentStatus', 'paymentMethod', 'currency', 'itemCount', 'total']],
             'meta' => ['currentPage', 'lastPage', 'perPage', 'total'],
             'source',
         ])

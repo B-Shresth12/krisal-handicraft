@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Currency;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\OrderResource;
 use App\Models\Order;
@@ -41,8 +42,8 @@ class CustomerOrderController extends Controller
                 'paymentMethod' => OrderResource::paymentMethod($order),
                 'currency' => $order->display_currency->value,
                 'itemCount' => (int) $order->items_sum_quantity,
-                'total' => (float) $order->total_usd,
-                'totalNpr' => (int) round((float) $order->total_npr),
+                // Only in the currency the order was placed in.
+                'total' => $order->display_currency === Currency::Npr ? (int) round((float) $order->total_npr) : (float) $order->total_usd,
             ])->all(),
             'meta' => ApiResponse::meta($orders),
         ]);

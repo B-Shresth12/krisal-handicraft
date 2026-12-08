@@ -100,7 +100,9 @@ class AdminCatalogCrudTest extends TestCase
                 'public_id' => '1234567890',
                 'category_id' => $category->id,
                 'price' => 249.99,
+                'price_npr' => 33750,
                 'compare_at_price' => 320,
+                'compare_at_price_npr' => 43200,
                 'stock_quantity' => 4,
                 'is_active' => true,
                 'collections' => [$collection->id],
@@ -138,7 +140,7 @@ class AdminCatalogCrudTest extends TestCase
         $this->assertCount(1, $product->colors);
         $this->assertCount(1, $product->sizes);
         $this->assertCount(1, $product->specifications);
-        $this->assertNull($product->price_npr);
+        $this->assertSame('33750.00', $product->price_npr);
         $this->assertCount(2, Storage::disk('public')->files('catalog'));
     }
 

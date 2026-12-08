@@ -27,4 +27,25 @@ return [
 
     'reviews_require_purchase' => (bool) env('REVIEWS_REQUIRE_PURCHASE', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Visitor Country (GeoIP)
+    |--------------------------------------------------------------------------
+    |
+    | Used only to suggest NPR (Nepal) or USD. Cloudflare's CF-IPCountry
+    | header wins when present; otherwise the visitor IP is looked up at
+    | `url` ({ip} is replaced; the reply must be JSON with an ISO-2
+    | `country`). Results are cached per IP. A failed or slow lookup means
+    | "not detected", which suggests USD. Set GEOIP_URL empty to disable.
+    | `local_country` is for development: the country to assume for
+    | private and loopback IPs (127.0.0.1, LAN), e.g. NP.
+    |
+    */
+
+    'geoip' => [
+        'url' => (string) env('GEOIP_URL', 'https://api.country.is/{ip}'),
+        'timeout' => (float) env('GEOIP_TIMEOUT', 1.5),
+        'local_country' => env('GEOIP_LOCAL_COUNTRY'),
+    ],
+
 ];

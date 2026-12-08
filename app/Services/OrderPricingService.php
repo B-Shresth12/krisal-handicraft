@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\Currency;
 use App\Http\Resources\Api\ProductResource;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Support\ClientCurrency;
 use Illuminate\Support\Collection;
 
 /**
@@ -35,6 +37,10 @@ class OrderPricingService
     }
 
     /**
+     * Prices the lines in both currencies (orders store both). The coupon minimum
+     * and coupon wording follow `$currency` (default: the visitor's). Responses
+     * must go through present(), which keeps only that currency.
+     *
      * @param  array{items: array<int, array<string, mixed>>, couponCode?: string|null}  $input
      * @return array{
      *     items: array<int, array<string, mixed>>,
@@ -45,8 +51,9 @@ class OrderPricingService
      *     issues: array<int, array<string, mixed>>
      * }
      */
-    public function quote(array $input): array
+    public function quote(array $input, ?Currency $currency = null): array
     {
+        $currency ??= ClientCurrency::current();
         $lines = array_values($input['items'] ?? []);
         $products = $this->products($lines);
 
@@ -85,7 +92,7 @@ class OrderPricingService
             }
 
             $price = round((float) $product->price, 2);
-            $priceNpr = (int) $product->effective_price_npr;
+            $priceNpr = (int) $product->price_npr;
             $lineTotal = round($price * $quantity, 2);
 
             $items[] = [
@@ -111,7 +118,7 @@ class OrderPricingService
 
         $subtotal = round($subtotal, 2);
 
-        $couponResult = $this->resolveCoupon($input['couponCode'] ?? null, $subtotal);
+        $couponResult = $this->resolveCoupon($input['couponCode'] ?? null, $subtotal, $subtotalNpr, $currency);
         $discount = $couponResult['discount'];
 
         // Shipping was removed (decision KH-03); the zero fields keep the response shape.
@@ -140,6 +147,32 @@ class OrderPricingService
             'couponError' => $couponResult['error'],
             'issues' => $issues,
         ];
+    }
+
+    /**
+     * The response shape: amounts in `$currency` only (the other region's
+     * prices are never sent), plus `currency`.
+     *
+     * @param  array<string, mixed>  $quote
+     * @return array<string, mixed>
+     */
+    public function present(array $quote, ?Currency $currency = null): array
+    {
+        $currency ??= ClientCurrency::current();
+        $npr = $currency === Currency::Npr;
+
+        $items = array_map(function (array $item) use ($npr): array {
+            $item['price'] = $npr ? $item['priceNpr'] : $item['price'];
+            $item['lineTotal'] = $npr ? $item['lineTotalNpr'] : $item['lineTotal'];
+            unset($item['priceNpr'], $item['lineTotalNpr']);
+
+            return $item;
+        }, $quote['items']);
+
+        $totals = $npr ? [...$quote['totalsNpr'], 'shippingMethod' => null] : $quote['totals'];
+        unset($quote['totalsNpr']);
+
+        return [...$quote, 'items' => $items, 'totals' => $totals, 'currency' => $currency->value];
     }
 
     /**
@@ -279,7 +312,7 @@ class OrderPricingService
     /**
      * @return array{coupon: array<string, mixed>|null, error: string|null, discount: float, model: Coupon|null}
      */
-    private function resolveCoupon(mixed $code, float $subtotal): array
+    private function resolveCoupon(mixed $code, float $subtotal, int $subtotalNpr, Currency $currency): array
     {
         $code = is_string($code) ? trim($code) : '';
 
@@ -295,13 +328,17 @@ class OrderPricingService
             return ['coupon' => null, 'error' => 'Invalid or expired coupon code.', 'discount' => 0.0, 'model' => null];
         }
 
-        if (! $coupon->meetsMinimum($subtotal)) {
+        $npr = $currency === Currency::Npr;
+        $meetsMinimum = $npr
+            ? $coupon->min_subtotal_npr === null || $subtotalNpr >= (float) $coupon->min_subtotal_npr
+            : $coupon->meetsMinimum($subtotal);
+
+        if (! $meetsMinimum) {
             return [
                 'coupon' => null,
-                'error' => sprintf(
-                    'This coupon requires a minimum order of $%s.',
-                    number_format((float) $coupon->min_subtotal, 2),
-                ),
+                'error' => 'This coupon requires a minimum order of '.($npr
+                    ? 'NPR '.number_format((float) $coupon->min_subtotal_npr)
+                    : '$'.number_format((float) $coupon->min_subtotal, 2)).'.',
                 'discount' => 0.0,
                 'model' => null,
             ];
@@ -311,8 +348,9 @@ class OrderPricingService
             'coupon' => [
                 'code' => $coupon->code,
                 'type' => $coupon->type->value,
-                'value' => (float) $coupon->value,
-                'label' => $this->couponLabel($coupon),
+                // Fixed coupons show the amount in the visitor's currency only.
+                'value' => $coupon->isFixed() && $npr ? (int) $coupon->value_npr : (float) $coupon->value,
+                'label' => $this->couponLabel($coupon, $npr),
             ],
             'error' => null,
             'discount' => (float) $coupon->discountFor($subtotal),
@@ -327,7 +365,7 @@ class OrderPricingService
         }
 
         if ($coupon->isFixed()) {
-            $discount = (int) ($coupon->effective_value_npr ?? 0);
+            $discount = (int) $coupon->value_npr;
         } else {
             $discount = (int) round($subtotalNpr * (float) $coupon->value / 100);
         }
@@ -335,10 +373,12 @@ class OrderPricingService
         return max(0, min($discount, $subtotalNpr));
     }
 
-    private function couponLabel(Coupon $coupon): string
+    private function couponLabel(Coupon $coupon, bool $npr): string
     {
         if ($coupon->isFixed()) {
-            return sprintf('%s ($%s Off)', $coupon->code, number_format((float) $coupon->value, 2));
+            return $npr
+                ? sprintf('%s (NPR %s Off)', $coupon->code, number_format((float) $coupon->value_npr))
+                : sprintf('%s ($%s Off)', $coupon->code, number_format((float) $coupon->value, 2));
         }
 
         $percent = rtrim(rtrim(number_format((float) $coupon->value, 2, '.', ''), '0'), '.');

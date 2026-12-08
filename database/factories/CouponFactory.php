@@ -41,6 +41,7 @@ class CouponFactory extends Factory
         return $this->state(fn (): array => [
             'type' => CouponType::Fixed,
             'value' => $value,
+            'value_npr' => (int) round($value * 135),
         ]);
     }
 

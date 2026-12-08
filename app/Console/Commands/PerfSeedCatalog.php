@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\GuardsPerfDatabase;
-use App\Services\CurrencyConverter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +24,7 @@ class PerfSeedCatalog extends Command
 
     private const CHUNK = 500;
 
-    public function handle(CurrencyConverter $converter): int
+    public function handle(): int
     {
         if ($this->refusesToRun()) {
             return self::FAILURE;
@@ -62,7 +61,8 @@ class PerfSeedCatalog extends Command
                     'name' => $name,
                     'short_description' => 'Handmade in Nepal: '.mb_strtolower($name),
                     'description' => str_repeat('Crafted by artisans in the Kathmandu valley using traditional methods. ', 6),
-                    'price' => mt_rand(1000, 50000) / 100,
+                    'price' => $price = mt_rand(1000, 50000) / 100,
+                    'price_npr' => (int) round($price * 135),
                     'category_id' => $categoryIds[$i % count($categoryIds)],
                     'stock_quantity' => mt_rand(0, 80),
                     'rating' => mt_rand(30, 50) / 10,
@@ -86,7 +86,7 @@ class PerfSeedCatalog extends Command
         $bar->finish();
         $this->newLine();
 
-        $this->insertOrders($orders, $products, $converter->rate(), $now);
+        $this->insertOrders($orders, $products, 135, $now); // sample NPR = USD x 135
 
         // Bulk inserts leave InnoDB statistics stale; refresh them so EXPLAIN
         // shows the plans a long-lived production table would get.
@@ -204,7 +204,6 @@ class PerfSeedCatalog extends Command
                     'payment_status' => 'pending',
                     'payment_provider' => 'cod',
                     'display_currency' => 'USD',
-                    'exchange_rate' => $rate,
                     'subtotal_usd' => 90, 'subtotal_npr' => (int) round(90 * $rate),
                     'discount_usd' => 0, 'discount_npr' => 0,
                     'shipping_usd' => 15, 'shipping_npr' => (int) round(15 * $rate),

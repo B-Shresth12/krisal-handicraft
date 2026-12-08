@@ -54,16 +54,16 @@ class CartService
     {
         $items = $cart === null ? collect() : $cart->items()->with('product:id,public_id')->orderBy('id')->get();
 
-        $quote = $this->pricing->quote([
+        $quote = $this->pricing->present($this->pricing->quote([
             'items' => $this->lines($items),
             'couponCode' => $cart?->coupon_code,
-        ]);
+        ]));
 
         return [
             'items' => $quote['items'],
             'itemCount' => (int) array_sum(array_column($quote['items'], 'quantity')),
             'totals' => $quote['totals'],
-            'totalsNpr' => $quote['totalsNpr'],
+            'currency' => $quote['currency'],
             'coupon' => $quote['coupon'],
             'couponError' => $quote['couponError'],
             'issues' => $quote['issues'],

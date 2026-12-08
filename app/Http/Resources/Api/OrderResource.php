@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Enums\Currency;
 use App\Enums\PaymentProvider;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -30,30 +31,27 @@ class OrderResource extends JsonResource
     {
         /** @var Order $order */
         $order = $this->resource;
+        // Amounts are sent only in the currency the order was placed in.
+        $npr = $order->display_currency === Currency::Npr;
+        $amount = fn (string $column): float|int => $npr
+            ? (int) round((float) $order->{$column.'_npr'})
+            : (float) $order->{$column.'_usd'};
 
         return [
             'orderReference' => $order->reference,
             'createdAt' => $order->placed_at?->toIso8601String() ?? '',
             'items' => $order->items
-                ->map(fn (OrderItem $item): array => $this->item($item))
+                ->map(fn (OrderItem $item): array => $this->item($item, $npr))
                 ->all(),
             'totals' => [
-                'subtotal' => (float) $order->subtotal_usd,
-                'shipping' => (float) $order->shipping_usd,
-                'estimatedTax' => (float) $order->tax_usd,
-                'discount' => (float) $order->discount_usd,
-                'total' => (float) $order->total_usd,
+                'subtotal' => $amount('subtotal'),
+                'shipping' => $amount('shipping'),
+                'estimatedTax' => $amount('tax'),
+                'discount' => $amount('discount'),
+                'total' => $amount('total'),
                 'shippingMethod' => $this->shippingMethod(),
             ],
-            'totalsNpr' => [
-                'subtotal' => (int) round((float) $order->subtotal_npr),
-                'shipping' => (int) round((float) $order->shipping_npr),
-                'estimatedTax' => (int) round((float) $order->tax_npr),
-                'discount' => (int) round((float) $order->discount_npr),
-                'total' => (int) round((float) $order->total_npr),
-            ],
             'currency' => $order->display_currency->value,
-            'exchangeRate' => (float) $order->exchange_rate,
             'shippingAddress' => $this->address($order->shipping_address ?? [], true),
             'billingAddress' => $this->address($order->billing_address ?? [], false),
             'deliveryMethod' => $this->deliveryMethod($order),
@@ -69,8 +67,10 @@ class OrderResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    private function item(OrderItem $item): array
+    private function item(OrderItem $item, bool $npr): array
     {
+        $unitPrice = $npr ? (int) round((float) $item->unit_price_npr) : (float) $item->unit_price_usd;
+
         $productId = (string) $item->product_public_id;
         $color = (string) ($item->color_name ?? '');
         $size = (string) ($item->size_label ?? '');
@@ -85,11 +85,9 @@ class OrderResource extends JsonResource
             'addedAt' => 0,
             'product' => $product !== null
                 ? ProductResource::present($product)
-                : $this->snapshotProduct($item),
-            'price' => (float) $item->unit_price_usd,
-            'priceNpr' => (int) round((float) $item->unit_price_npr),
-            'lineTotal' => (float) $item->line_total_usd,
-            'lineTotalNpr' => (int) round((float) $item->line_total_npr),
+                : $this->snapshotProduct($item, $unitPrice, $npr),
+            'price' => $unitPrice,
+            'lineTotal' => $npr ? (int) round((float) $item->line_total_npr) : (float) $item->line_total_usd,
         ];
     }
 
@@ -98,7 +96,7 @@ class OrderResource extends JsonResource
      *
      * @return array<string, mixed>
      */
-    private function snapshotProduct(OrderItem $item): array
+    private function snapshotProduct(OrderItem $item, float|int $unitPrice, bool $npr): array
     {
         return [
             'id' => (string) $item->product_public_id,
@@ -106,8 +104,8 @@ class OrderResource extends JsonResource
             'name' => (string) $item->product_name,
             'category' => '',
             'categorySlug' => '',
-            'price' => (float) $item->unit_price_usd,
-            'priceNpr' => (int) round((float) $item->unit_price_npr),
+            'price' => $unitPrice,
+            'currency' => $npr ? Currency::Npr->value : Currency::Usd->value,
             'rating' => 0.0,
             'reviewCount' => 0,
             'image' => '',

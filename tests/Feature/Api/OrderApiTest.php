@@ -49,10 +49,9 @@ class OrderApiTest extends TestCase
             'success',
             'order' => [
                 'orderReference', 'createdAt',
-                'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'priceNpr', 'lineTotal', 'lineTotalNpr']],
+                'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'lineTotal']],
                 'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'],
-                'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'],
-                'currency', 'exchangeRate',
+                'currency',
                 'shippingAddress' => ['fullName', 'email', 'phone', 'address', 'city', 'province', 'postalCode', 'country', 'orderNotes'],
                 'billingAddress' => ['fullName', 'address', 'city', 'province', 'postalCode', 'country'],
                 'deliveryMethod', 'paymentMethod', 'paymentStatus', 'status', 'statusCode', 'isSimulated', 'message',
@@ -64,11 +63,11 @@ class OrderApiTest extends TestCase
         $response->assertJsonPath('order.orderReference', "KRISAL-{$year}-00001")
             ->assertJsonPath('order.items.0.lineId', 'kh-00001_full moon bronze patina_standard')
             ->assertJsonPath('order.totals.total', 902.99)
-            ->assertJsonPath('order.totalsNpr.total', 121904)
+            ->assertJsonPath('order.currency', 'USD')
             ->assertJsonPath('order.status', 'Order Placed — Hand-Packed in Kathmandu Atelier')
             ->assertJsonPath('order.statusCode', 'pending')
             ->assertJsonPath('order.paymentMethod', 'cod')
-            ->assertJsonPath('order.exchangeRate', 135)
+            ->assertJsonMissingPath('order.exchangeRate')
             ->assertJsonPath('order.billingAddress.city', 'Kathmandu');
 
         $this->assertSame(4, $this->product->fresh()->stock_quantity);

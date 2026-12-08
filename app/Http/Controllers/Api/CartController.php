@@ -23,7 +23,7 @@ class CartController extends Controller
     public function quote(QuoteRequest $request): JsonResponse
     {
         return ApiResponse::make(
-            $this->pricing->quote($request->validated()),
+            $this->pricing->present($this->pricing->quote($request->validated())),
         );
     }
 

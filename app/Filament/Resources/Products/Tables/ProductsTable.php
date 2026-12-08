@@ -66,18 +66,12 @@ class ProductsTable
                         ->label('Price (USD)')
                         ->money(Currency::Usd->value)
                         ->sortable(),
-                    // The NPR price is computed from the USD amount and the setting,
-                    // so it cannot be sorted in SQL. The arrow icon marks derived values.
-                    TextColumn::make('effective_price_npr')
+                    TextColumn::make('price_npr')
                         ->label('Price (NPR)')
                         ->formatStateUsing(fn (int|string|null $state): string => $state === null
                             ? '—'
                             : Currency::Npr->symbol().' '.number_format((int) $state))
-                        ->icon(fn (Product $record): ?string => $record->hasPriceNprOverride() ? null : 'heroicon-m-arrow-path')
-                        ->tooltip(fn (Product $record): ?string => $record->hasPriceNprOverride()
-                            ? 'Manual NPR override'
-                            : 'Auto-converted from USD')
-                        ->color('gray'),
+                        ->sortable(),
                     TextInputColumn::make('stock_quantity')
                         ->label('Stock')
                         ->type('number')

@@ -15,6 +15,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Support\ClientCountry;
+use App\Support\ClientCurrency;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,6 @@ class PlaceOrderService
         private readonly OrderPricingService $pricing,
         private readonly StockService $stock,
         private readonly OrderReferenceGenerator $references,
-        private readonly CurrencyConverter $converter,
     ) {}
 
     /**
@@ -122,7 +122,8 @@ class PlaceOrderService
         $coupon = $this->lockCoupon($data['couponCode'] ?? null, $quote);
 
         $paymentMethod = PaymentMethod::from($data['paymentMethod']);
-        $currency = Currency::from($data['currency']);
+        // The visitor's currency (by IP), the same one the quote above used for the coupon.
+        $currency = ClientCurrency::current();
 
         $iso = ClientCountry::isoCode($data['shippingAddress']['country']);
 
@@ -150,7 +151,6 @@ class PlaceOrderService
             'payment_status' => PaymentStatus::Pending,
             'payment_provider' => $paymentMethod->provider(),
             'display_currency' => $currency,
-            'exchange_rate' => $this->converter->rate(),
             'subtotal_usd' => $quote['totals']['subtotal'],
             'subtotal_npr' => $quote['totalsNpr']['subtotal'],
             'discount_usd' => $quote['totals']['discount'],
@@ -264,15 +264,6 @@ class PlaceOrderService
         if ($quote['coupon'] === null || $coupon === null || ! $coupon->isCurrentlyValid()) {
             throw ValidationException::withMessages([
                 'couponCode' => $quote['couponError'] ?? 'Invalid or expired coupon code.',
-            ]);
-        }
-
-        if (! $coupon->meetsMinimum($quote['totals']['subtotal'])) {
-            throw ValidationException::withMessages([
-                'couponCode' => sprintf(
-                    'This coupon requires a minimum order of $%s.',
-                    number_format((float) $coupon->min_subtotal, 2),
-                ),
             ]);
         }
 

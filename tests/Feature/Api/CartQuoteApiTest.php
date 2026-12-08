@@ -30,12 +30,12 @@ class CartQuoteApiTest extends TestCase
         ])->assertOk();
 
         $response->assertExactJsonStructure([
-            'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'priceNpr', 'lineTotal', 'lineTotalNpr']],
+            'items' => [['lineId', 'productId', 'color', 'size', 'quantity', 'addedAt', 'product', 'price', 'lineTotal']],
             'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'],
-            'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'],
             'coupon' => ['code', 'type', 'value', 'label'],
             'couponError',
             'issues',
+            'currency',
             'source',
         ]);
 
@@ -43,11 +43,23 @@ class CartQuoteApiTest extends TestCase
             ->assertJsonPath('items.0.lineId', 'abc')
             ->assertJsonPath('items.0.product.id', $product->public_id)
             ->assertJsonPath('totals.total', 812.69)
-            ->assertJsonPath('totalsNpr.total', 109714)
+            ->assertJsonPath('currency', 'USD')
             ->assertJsonPath('issues', []);
 
         $this->assertIsFloat($response->json('totals.subtotal'));
-        $this->assertIsInt($response->json('totalsNpr.subtotal'));
+
+        // A visitor in Nepal gets the same quote in NPR only.
+        $npr = $this->postJson('/api/v1/cart/quote', [
+            'items' => [['lineId' => 'abc', 'productId' => $product->public_id, 'color' => '', 'size' => '', 'quantity' => 1, 'addedAt' => 1763400000000]],
+            'couponCode' => 'KRISAL10',
+        ], ['CF-IPCountry' => 'NP'])->assertOk();
+
+        $npr->assertJsonPath('currency', 'NPR')
+            ->assertJsonPath('totals.total', 109714)
+            ->assertJsonPath('items.0.product.currency', 'NPR')
+            ->assertJsonMissingPath('totalsNpr')
+            ->assertJsonMissingPath('items.0.priceNpr');
+        $this->assertIsInt($npr->json('totals.subtotal'));
     }
 
     public function test_line_problems_return_200_with_issues(): void

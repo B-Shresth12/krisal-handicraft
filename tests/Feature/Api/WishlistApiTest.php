@@ -35,7 +35,7 @@ class WishlistApiTest extends TestCase
         $response = $this->postJson('/api/v1/wishlist/items', ['productId' => 'b'], self::GUEST)->assertOk();
 
         $this->assertSame(['ids', 'products', 'count', 'source'], array_keys($response->json()));
-        $response->assertJsonStructure(['products' => ['*' => ['id', 'slug', 'name', 'price', 'priceNpr']]])
+        $response->assertJsonStructure(['products' => ['*' => ['id', 'slug', 'name', 'price', 'currency']]])
             ->assertJsonPath('ids', ['b', 'a'])
             ->assertJsonPath('count', 2)
             ->assertJsonPath('products.1.id', 'a');

@@ -4,11 +4,12 @@ Public JSON API for the React storefront. No authentication. Every body (success
 
 Conventions:
 
-- Amounts, `rating`, quantities are JSON numbers. USD amounts are floats (2 decimals); NPR amounts are whole-rupee integers (effective NPR = override, else `CurrencyConverter`).
+- **One currency per visitor.** Every amount is sent only in the visitor's currency, decided by the server from the client IP (`CF-IPCountry`, else GeoIP): NPR for Nepal, USD otherwise. Bodies with amounts carry `currency` (`USD|NPR`). The other region's price, and compare-at ("was") prices, are never sent. USD amounts are floats (2 decimals); NPR amounts are whole-rupee integers (entered by the admin, never converted). Orders use the currency they were placed in.
+- `rating` and quantities are JSON numbers.
 - "Omitted when empty" keys are left out, never `null`. Arrays are always present; `specifications` is always an object (`{}` when empty).
 - Image URLs are absolute (built on `APP_URL`). Only active, non-deleted products/categories/collections are exposed.
 - CORS: origins from `FRONTEND_URLS`, methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With, Authorization, X-Guest-Token`, no credentials; preflights cached for 24 h.
-- HTTP caching: public catalog GETs (products, categories, collections, reviews, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. `/bootstrap` adds `Vary: CF-IPCountry`. Every other response is `Cache-Control: no-store, private`.
+- HTTP caching: public catalog GETs (products, categories, collections, reviews, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. Any response that depends on the visitor's currency (bootstrap, products, cart, orders) adds `Vary: CF-IPCountry`; when the country came from a GeoIP lookup (no `CF-IPCountry` header) cacheable responses are `Cache-Control: private, max-age=0, must-revalidate` instead. The server cache keeps product responses per currency. Every other response is `Cache-Control: no-store, private`.
 - Rate limits (per IP): all routes 120/min; `POST /orders` 10/min; `POST /newsletter/subscribe` 5/min; `GET /orders/{reference}` 20/min.
 
 ## Errors
@@ -37,9 +38,7 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
   "category": "Chakra Sets",
   "categorySlug": "chakra-set",
   "price": 902.99,
-  "originalPrice": 1289.99,
-  "priceNpr": 121904,
-  "originalPriceNpr": 174149,
+  "currency": "USD",
   "rating": 4.9,
   "reviewCount": 12,
   "image": "https://api.example.com/storage/catalog/chakra_bowl_set_1794811479723.jpg",
@@ -57,13 +56,13 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
 }
 ```
 
-`originalPrice`, `originalPriceNpr` are omitted when null. `image` is `""` when there are no images. `stockStatus` is `in_stock | low_stock | out_of_stock`.
+`price` is in `currency` (a visitor in Nepal gets `"price": 121904, "currency": "NPR"`). `image` is `""` when there are no images. `stockStatus` is `in_stock | low_stock | out_of_stock`.
 
 ## Catalog
 
 ### `GET /products` → 200
 
-Query: `category`, `collection`, `search`, `minPrice`, `maxPrice` (USD, inclusive), `minRating`, `inStockOnly` (`true|1`), `sort` (`featured|newest|bestseller|price_asc|price_desc|rating`), `ids` (comma-separated, returned in requested order), `limit` (1–100, default 100).
+Query: `category`, `collection`, `search`, `minPrice`, `maxPrice` (inclusive, in the visitor's currency; `price_asc|price_desc` sort in it too), `minRating`, `inStockOnly` (`true|1`), `sort` (`featured|newest|bestseller|price_asc|price_desc|rating`), `ids` (comma-separated, returned in requested order), `limit` (1–100, default 100).
 
 - `category`: ignored when `all`; else slug equals OR category name contains OR a collection slug equals (case-insensitive).
 - `inStockOnly` excludes `low_stock`.
@@ -145,7 +144,7 @@ Approved only, `sort_order`.
 
 ### `GET /bootstrap` → 200
 
-Cached 60 s per detected country; invalidated when store settings, team members, production partners or reviews are saved/deleted. `metrics.rating`/`reviewCount` fall back to the approved-review average/count when Store Settings leaves them empty. `detectedCountry` comes only from the `CF-IPCountry` header (else `null`); `suggested` is `NPR` for `NP`, otherwise `USD`.
+Cached 60 s per detected country; invalidated when store settings, team members, production partners or reviews are saved/deleted. `metrics.rating`/`reviewCount` fall back to the approved-review average/count when Store Settings leaves them empty. `detectedCountry` comes from the `CF-IPCountry` header when sent, otherwise from a cached server-side GeoIP lookup of the client IP (`null` when unknown or the lookup fails); `suggested` is `NPR` for `NP`, otherwise `USD`. Without the header the response is `Cache-Control: private, max-age=0, must-revalidate`.
 
 ```json
 {
@@ -171,7 +170,7 @@ Cached 60 s per detected country; invalidated when store settings, team members,
     },
     "contact": { "location": "...", "email": "support@krisalhandicraft.com", "socialLinks": { "instagram": "...", "facebook": "..." } }
   },
-  "currency": { "base": "USD", "usdToNprRate": 135, "detectedCountry": "NP", "suggested": "NPR" },
+  "currency": { "base": "USD", "detectedCountry": "NP", "suggested": "NPR" },
   "paymentMethods": [
     { "id": "cod", "name": "Cash on Delivery (Kathmandu Valley)", "description": "Pay in person after inspecting your handcrafted instrument upon arrival." },
     { "id": "fonepay", "name": "Bank Wire / Fonepay QR Transfer", "description": "Direct settlement via Nepal QR, eSewa, Khalti, or SWIFT transfer." },
@@ -235,19 +234,17 @@ Stateless; the cart lives in the browser. 422 only for a malformed body (`items`
       "addedAt": 1763400000000,
       "product": { /* Product */ },
       "price": 902.99,
-      "priceNpr": 121904,
-      "lineTotal": 902.99,
-      "lineTotalNpr": 121904
+      "lineTotal": 902.99
     }
   ],
   "totals": {
     "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 90.3, "total": 812.69,
     "shippingMethod": null
   },
-  "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 12190, "total": 109714 },
   "coupon": { "code": "KRISAL10", "type": "percent", "value": 10, "label": "KRISAL10 (10% Off)" },
   "couponError": null,
   "issues": [],
+  "currency": "USD",
   "source": "LARAVEL_API"
 }
 ```
@@ -279,7 +276,7 @@ Optional header `Idempotency-Key` (≤ 100 chars). Client totals, prices and car
 }
 ```
 
-Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `paymentMethod` `cod|fonepay|card`; `currency` `USD|NPR`; when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
+Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `paymentMethod` `cod|fonepay|card` (the order currency comes from the visitor's IP; a `currency` field is ignored); when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
 
 201 body (also returned by an idempotent replay with 200 and by `GET /orders/{reference}`):
 
@@ -290,10 +287,8 @@ Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email �
     "orderReference": "KRISAL-2026-00001",
     "createdAt": "2026-11-20T10:15:30+00:00",
     "items": [ /* quote item objects, lineId = "{productId}_{color|default}_{size|standard}" lowercased, addedAt = 0 */ ],
-    "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 90.3, "total": 812.69, "shippingMethod": null },
-    "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 12190, "total": 109714 },
+    "totals": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 12190, "total": 109714, "shippingMethod": null },
     "currency": "NPR",
-    "exchangeRate": 135,
     "shippingAddress": { "fullName": "Bijay Shrestha", "email": "bijay@example.com", "phone": "9841000000", "address": "Thamel Marg 12", "city": "Kathmandu", "province": "Bagmati Province", "postalCode": "44600", "country": "Nepal", "orderNotes": "Call upon arrival" },
     "billingAddress": { "fullName": "Bijay Shrestha", "address": "Thamel Marg 12", "city": "Kathmandu", "province": "Bagmati Province", "postalCode": "44600", "country": "Nepal" },
     "deliveryMethod": "standard",
@@ -409,7 +404,7 @@ Every cart endpoint returns the same body: the `/cart/quote` body plus `itemCoun
   "items": [ /* EnrichedCartItem; lineId = lowercase "{productId}_{color|default}_{size|standard}", addedAt = epoch ms */ ],
   "itemCount": 1,
   "totals": { "subtotal": 902.99, "shipping": 0, "estimatedTax": 0, "discount": 0, "total": 902.99, "shippingMethod": null },
-  "totalsNpr": { "subtotal": 121904, "shipping": 0, "estimatedTax": 0, "discount": 0, "total": 121904 },
+  "currency": "USD",
   "coupon": null,
   "couponError": null,
   "issues": [],
@@ -464,7 +459,7 @@ Guest carts idle for 30 days are deleted by the daily `carts:prune` command.
     { "orderReference": "KRISAL-2026-00001", "createdAt": "2026-11-20T10:15:30+00:00",
       "status": "Order Placed — Hand-Packed in Kathmandu Atelier", "statusCode": "pending",
       "paymentStatus": "pending", "paymentMethod": "cod", "currency": "NPR", "itemCount": 2,
-      "total": 812.69, "totalNpr": 109714 }
+      "total": 109714 }
   ],
   "meta": { "currentPage": 1, "lastPage": 1, "perPage": 10, "total": 1 },
   "source": "LARAVEL_API"
@@ -503,7 +498,7 @@ A second review of the same product → 422 on `review`. With `REVIEWS_REQUIRE_P
 ## Misc (public)
 
 - `GET /health` → `{ "status": "ok", "time": "2026-12-02T10:00:00+00:00", "source": "LARAVEL_API" }`
-- `GET /currency` → `{ "base": "USD", "usdToNprRate": 135, "detectedCountry": null, "suggested": "USD", "source": "LARAVEL_API" }` (same rules as `/bootstrap`)
+- `GET /currency` → `{ "base": "USD", "detectedCountry": null, "suggested": "USD", "source": "LARAVEL_API" }` (same rules as `/bootstrap`)
 - `POST /newsletter/unsubscribe` with body `{email, token}`, where `token = hash_hmac('sha256', lowercase(email), APP_KEY)` (`NewsletterSubscriber::unsubscribeToken()`). Always 200 `{ "unsubscribed": true, "message": "You have been unsubscribed from Krisal Handicraft updates.", "source": ... }`.
 
 **Payments:** online gateways (eSewa, Khalti, Fonepay, Stripe) are not implemented. Every order is created with `paymentStatus: "pending"`, and staff settle payment in the admin.

@@ -6,7 +6,9 @@ use App\Models\ProductionPartner;
 use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -85,7 +87,7 @@ class BootstrapApiTest extends TestCase
         $response->assertJsonPath('store.about.productionPartners.0.name', 'Nepalese Arts & Craft Export');
         $response->assertJsonPath('store.contact.socialLinks.instagram', 'https://instagram.com/krisalhandicraft');
         $response->assertJsonPath('currency.base', 'USD');
-        $response->assertJsonPath('currency.usdToNprRate', 135);
+        $response->assertJsonMissingPath('currency.usdToNprRate');
         $response->assertJsonPath('currency.detectedCountry', null);
         $response->assertJsonPath('currency.suggested', 'USD');
         $response->assertJsonPath('paymentMethods.0.id', 'cod');
@@ -133,6 +135,68 @@ class BootstrapApiTest extends TestCase
         $this->getJson('/api/v1/bootstrap', ['CF-IPCountry' => 'USA'])
             ->assertOk()
             ->assertJsonPath('currency.detectedCountry', null);
+    }
+
+    public function test_without_the_country_header_the_client_ip_is_looked_up_and_cached(): void
+    {
+        $this->seedContent();
+        Http::fake(['api.country.is/27.34.16.5' => Http::response(['ip' => '27.34.16.5', 'country' => 'NP'])]);
+
+        foreach ([1, 2] as $_) {
+            $response = $this->withServerVariables(['REMOTE_ADDR' => '27.34.16.5'])
+                ->getJson('/api/v1/bootstrap')
+                ->assertOk()
+                ->assertJsonPath('currency.detectedCountry', 'NP')
+                ->assertJsonPath('currency.suggested', 'NPR');
+        }
+
+        Http::assertSentCount(1);
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString('s-maxage', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_a_failed_lookup_suggests_usd(): void
+    {
+        $this->seedContent();
+        Http::fake(['*' => Http::response('down', 503)]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
+            ->getJson('/api/v1/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('currency.detectedCountry', null)
+            ->assertJsonPath('currency.suggested', 'USD');
+
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '1.1.1.1'])
+            ->getJson('/api/v1/currency')
+            ->assertOk()
+            ->assertJsonPath('suggested', 'USD');
+    }
+
+    public function test_local_ips_use_the_configured_dev_country_and_skip_the_lookup(): void
+    {
+        $this->seedContent();
+        Http::fake();
+
+        $this->getJson('/api/v1/bootstrap')->assertJsonPath('currency.suggested', 'USD');
+
+        config(['shop.geoip.local_country' => 'np']);
+        $this->getJson('/api/v1/bootstrap')->assertJsonPath('currency.suggested', 'NPR');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_the_country_header_wins_over_the_lookup(): void
+    {
+        $this->seedContent();
+        Http::fake();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '27.34.16.5'])
+            ->getJson('/api/v1/bootstrap', ['CF-IPCountry' => 'US'])
+            ->assertJsonPath('currency.suggested', 'USD');
+
+        Http::assertNothingSent();
     }
 
     public function test_the_body_is_cached_for_a_minute_and_invalidated_by_a_setting_change(): void

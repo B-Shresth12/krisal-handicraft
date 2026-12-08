@@ -16,7 +16,7 @@ class ProductApiTest extends TestCase
     /**
      * @return array<int, string>
      */
-    private function productKeys(bool $withOptional = true): array
+    private function productKeys(): array
     {
         $keys = [
             'id',
@@ -25,9 +25,7 @@ class ProductApiTest extends TestCase
             'category',
             'categorySlug',
             'price',
-            'originalPrice',
-            'priceNpr',
-            'originalPriceNpr',
+            'currency',
             'rating',
             'reviewCount',
             'image',
@@ -44,11 +42,7 @@ class ProductApiTest extends TestCase
             'collectionSlugs',
         ];
 
-        if ($withOptional) {
-            return $keys;
-        }
-
-        return array_values(array_diff($keys, ['originalPrice', 'originalPriceNpr']));
+        return $keys;
     }
 
     private function makeProduct(array $attributes = []): Product
@@ -120,11 +114,7 @@ class ProductApiTest extends TestCase
         $this->assertSame('chakra-set', $payload['categorySlug']);
         $this->assertIsFloat($payload['price']);
         $this->assertSame(902.99, $payload['price']);
-        $this->assertSame(1289.99, $payload['originalPrice']);
-        $this->assertIsInt($payload['priceNpr']);
-        $this->assertSame(121904, $payload['priceNpr']);
-        $this->assertIsInt($payload['originalPriceNpr']);
-        $this->assertSame(174149, $payload['originalPriceNpr']);
+        $this->assertSame('USD', $payload['currency']);
         $this->assertIsFloat($payload['rating']);
         $this->assertSame(4.9, $payload['rating']);
         $this->assertSame(12, $payload['reviewCount']);
@@ -143,19 +133,22 @@ class ProductApiTest extends TestCase
         $this->assertSame(['chakra-set'], $payload['collectionSlugs']);
     }
 
-    public function test_optional_keys_are_omitted_when_null(): void
+    public function test_only_the_visitors_currency_is_sent(): void
     {
-        $product = $this->makeProduct([
-            'compare_at_price' => null,
-        ]);
+        $product = $this->makeProduct();
 
-        $payload = $this->getJson('/api/v1/products/'.$product->public_id)
-            ->assertOk()
-            ->json('product');
+        $usd = $this->getJson('/api/v1/products/'.$product->public_id, ['CF-IPCountry' => 'US'])->assertOk();
+        $npr = $this->getJson('/api/v1/products/'.$product->public_id, ['CF-IPCountry' => 'NP'])->assertOk();
 
-        $this->assertSame($this->productKeys(false), array_keys($payload));
-        $this->assertArrayNotHasKey('originalPrice', $payload);
-        $this->assertArrayNotHasKey('originalPriceNpr', $payload);
+        $this->assertSame(['price' => 902.99, 'currency' => 'USD'], array_intersect_key($usd->json('product'), ['price' => 0, 'currency' => 0]));
+        $this->assertSame(['price' => 121904, 'currency' => 'NPR'], array_intersect_key($npr->json('product'), ['price' => 0, 'currency' => 0]));
+
+        // Neither body carries the other region's amount or the compare-at price.
+        foreach ([$usd, $npr] as $response) {
+            $this->assertSame($this->productKeys(), array_keys($response->json('product')));
+            $this->assertStringNotContainsString('Npr', (string) $response->getContent());
+            $this->assertStringNotContainsString('originalPrice', (string) $response->getContent());
+        }
     }
 
     public function test_empty_specifications_are_encoded_as_a_json_object(): void

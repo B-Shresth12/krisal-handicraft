@@ -31,9 +31,12 @@ class ProductFactory extends Factory
             'short_description' => fake()->sentence(),
             'description' => fake()->paragraph(),
             'price' => $price,
-            'price_npr' => null,
+            // Sample NPR amounts follow the USD ones (x135) unless a test sets them.
+            'price_npr' => fn (array $attributes): int => (int) round((float) $attributes['price'] * 135),
             'compare_at_price' => fake()->boolean(60) ? round($price * 1.2, 2) : null,
-            'compare_at_price_npr' => null,
+            'compare_at_price_npr' => fn (array $attributes): ?int => $attributes['compare_at_price'] === null
+                ? null
+                : (int) round((float) $attributes['compare_at_price'] * 135),
             'category_id' => Category::factory(),
             'stock_quantity' => fake()->numberBetween(0, 20),
             'rating' => fake()->randomFloat(1, 3, 5),

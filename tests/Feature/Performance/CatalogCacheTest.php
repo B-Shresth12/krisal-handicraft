@@ -13,6 +13,7 @@ use App\Support\CatalogCache;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\Concerns\BuildsCatalog;
 use Tests\Concerns\CountsQueries;
@@ -63,19 +64,47 @@ class CatalogCacheTest extends TestCase
     {
         $this->buildCatalog(2);
 
-        $response = $this->getJson('/api/v1/products')->assertOk();
+        // With the CDN country header, the body depends only on that header: shareable, keyed by Vary.
+        $cdn = ['CF-IPCountry' => 'US'];
+        $response = $this->getJson('/api/v1/products', $cdn)->assertOk();
         $etag = $response->headers->get('ETag');
 
         $this->assertNotNull($etag);
         $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('CF-IPCountry', (string) $response->headers->get('Vary'));
         $this->assertStringContainsString('max-age=0, must-revalidate', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('s-maxage=60', (string) $response->headers->get('Cache-Control'));
 
-        $notModified = $this->getJson('/api/v1/products', ['If-None-Match' => $etag]);
+        $notModified = $this->getJson('/api/v1/products', [...$cdn, 'If-None-Match' => $etag]);
         $notModified->assertStatus(304);
         $this->assertSame('', $notModified->getContent());
 
-        $this->getJson('/api/v1/products', ['If-None-Match' => '"stale"'])->assertOk();
+        $this->getJson('/api/v1/products', [...$cdn, 'If-None-Match' => '"stale"'])->assertOk();
+    }
+
+    public function test_the_server_cache_is_kept_per_currency(): void
+    {
+        $this->buildCatalog(1);
+
+        $usd = $this->getJson('/api/v1/products', ['CF-IPCountry' => 'US'])->json('products.0');
+        $npr = $this->getJson('/api/v1/products', ['CF-IPCountry' => 'NP'])->json('products.0');
+        $usdAgain = $this->getJson('/api/v1/products', ['CF-IPCountry' => 'US'])->json('products.0');
+
+        $this->assertSame('USD', $usd['currency']);
+        $this->assertSame('NPR', $npr['currency']);
+        $this->assertSame($usd, $usdAgain);
+    }
+
+    public function test_geoip_priced_responses_are_never_shared(): void
+    {
+        $this->buildCatalog(1);
+        Http::fake(['*' => Http::response(['country' => 'NP'])]);
+
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '27.34.16.5'])->getJson('/api/v1/products')->assertOk();
+
+        $this->assertSame('NPR', $response->json('products.0.currency'));
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString('s-maxage', (string) $response->headers->get('Cache-Control'));
     }
 
     public function test_country_dependent_responses_vary_on_the_country_header(): void

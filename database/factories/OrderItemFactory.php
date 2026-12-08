@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Services\CurrencyConverter;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +18,7 @@ class OrderItemFactory extends Factory
      */
     public function definition(): array
     {
-        $rate = app(CurrencyConverter::class)->rate();
+        $rate = 135; // sample NPR amounts only
         $quantity = fake()->numberBetween(1, 3);
         $unitUsd = fake()->randomFloat(2, 20, 200);
 

@@ -11,7 +11,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
-use App\Services\CurrencyConverter;
 use App\Services\OrderReferenceGenerator;
 use Illuminate\Database\Seeder;
 
@@ -41,7 +40,6 @@ class DemoOrdersSeeder extends Seeder
         }
 
         $customers = Customer::factory()->count(10)->create();
-        $rate = app(CurrencyConverter::class)->rate();
         $generator = app(OrderReferenceGenerator::class);
 
         $statuses = [
@@ -74,7 +72,6 @@ class DemoOrdersSeeder extends Seeder
                 'payment_status' => $paymentStatus,
                 'payment_provider' => $provider,
                 'display_currency' => Currency::Usd,
-                'exchange_rate' => $rate,
                 'subtotal_usd' => 0,
                 'subtotal_npr' => 0,
                 'discount_usd' => 0,
@@ -105,7 +102,7 @@ class DemoOrdersSeeder extends Seeder
             foreach ($products->random(fake()->numberBetween(1, 3)) as $product) {
                 $quantity = fake()->numberBetween(1, 2);
                 $unitUsd = (float) $product->price;
-                $unitNpr = (int) $product->effective_price_npr;
+                $unitNpr = (int) $product->price_npr;
                 $lineUsd = round($unitUsd * $quantity, 2);
                 $lineNpr = $unitNpr * $quantity;
 
@@ -125,8 +122,7 @@ class DemoOrdersSeeder extends Seeder
                 $subtotalNpr += $lineNpr;
             }
 
-            $shippingUsd = fake()->randomElement([0, 15, 35]);
-            $shippingNpr = (int) round($shippingUsd * $rate);
+            [$shippingUsd, $shippingNpr] = fake()->randomElement([[0, 0], [15, 2000], [35, 4700]]);
             $totalUsd = round($subtotalUsd + $shippingUsd, 2);
             $totalNpr = $subtotalNpr + $shippingNpr;
 

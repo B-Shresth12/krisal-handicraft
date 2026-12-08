@@ -72,7 +72,7 @@ class ProductCatalogService
                 ->slice($offset, $take)
                 ->values();
         } else {
-            $this->applySort($query, $filters['sort'] ?? null);
+            $this->applySort($query, $filters['sort'] ?? null, $this->priceColumn($filters));
 
             // For the natural order MySQL picks another (is_active, deleted_at, ...)
             // composite, or a full scan with USE INDEX, and filesorts; deep
@@ -284,12 +284,14 @@ class ProductCatalogService
             });
         }
 
+        $priceColumn = $this->priceColumn($filters);
+
         if (is_numeric($filters['minPrice'] ?? null)) {
-            $query->where('price', '>=', (float) $filters['minPrice']);
+            $query->where($priceColumn, '>=', (float) $filters['minPrice']);
         }
 
         if (is_numeric($filters['maxPrice'] ?? null)) {
-            $query->where('price', '<=', (float) $filters['maxPrice']);
+            $query->where($priceColumn, '<=', (float) $filters['maxPrice']);
         }
 
         if (is_numeric($filters['minRating'] ?? null)) {
@@ -309,13 +311,23 @@ class ProductCatalogService
         }
     }
 
-    private function applySort(Builder $query, mixed $sort): void
+    /**
+     * minPrice/maxPrice and price sorting use the NPR prices when `currency=NPR`.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function priceColumn(array $filters): string
+    {
+        return strtoupper((string) $this->stringValue($filters['currency'] ?? null)) === 'NPR' ? 'price_npr' : 'price';
+    }
+
+    private function applySort(Builder $query, mixed $sort, string $priceColumn): void
     {
         match ($this->stringValue($sort)) {
             'newest' => $query->orderByDesc('is_new_arrival'),
             'bestseller' => $query->orderByDesc('is_bestseller'),
-            'price_asc' => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
+            'price_asc' => $query->orderBy($priceColumn),
+            'price_desc' => $query->orderByDesc($priceColumn),
             'rating' => $query->orderByDesc('rating'),
             default => null,
         };

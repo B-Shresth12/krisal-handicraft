@@ -38,17 +38,11 @@ class CouponsTable
                             ? Currency::Usd->symbol().number_format((float) $record->value, 2)
                             : rtrim(rtrim(number_format((float) $record->value, 2, '.', ''), '0'), '.').'%')
                         ->alignEnd(),
-                    TextColumn::make('effective_value_npr')
+                    TextColumn::make('value_npr')
                         ->label('Discount (NPR)')
-                        ->getStateUsing(fn (Coupon $record): ?string => $record->effective_value_npr === null
-                            ? null
-                            : Currency::Npr->symbol().' '.number_format($record->effective_value_npr))
-                        ->icon(fn (Coupon $record): ?string => $record->isFixed() && ! $record->hasValueNprOverride()
-                            ? 'heroicon-m-arrow-path'
+                        ->getStateUsing(fn (Coupon $record): ?string => $record->isFixed() && $record->value_npr !== null
+                            ? Currency::Npr->symbol().' '.number_format((int) $record->value_npr)
                             : null)
-                        ->tooltip(fn (Coupon $record): ?string => $record->hasValueNprOverride()
-                            ? 'Manual NPR override'
-                            : ($record->isFixed() ? 'Auto-converted from USD' : null))
                         ->color('gray'),
                     TextColumn::make('validity')
                         ->badge()

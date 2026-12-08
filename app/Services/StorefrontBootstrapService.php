@@ -135,13 +135,12 @@ class StorefrontBootstrapService
     /**
      * The currency block shared by /bootstrap and /currency.
      *
-     * @return array{base: string, usdToNprRate: float, detectedCountry: string|null, suggested: string}
+     * @return array{base: string, detectedCountry: string|null, suggested: string}
      */
     public function currency(?string $country): array
     {
         return [
             'base' => 'USD',
-            'usdToNprRate' => app(CurrencyConverter::class)->rate(),
             'detectedCountry' => $country,
             'suggested' => $country === 'NP' ? 'NPR' : 'USD',
         ];

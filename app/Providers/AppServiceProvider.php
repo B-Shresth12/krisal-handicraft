@@ -16,7 +16,6 @@ use App\Models\StoreSetting;
 use App\Models\TeamMember;
 use App\Observers\ProductObserver;
 use App\Observers\StorefrontCacheObserver;
-use App\Services\CurrencyConverter;
 use Filament\Pages\BasePage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -34,8 +33,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // A singleton so the configured rate is memoized once per request.
-        $this->app->singleton(CurrencyConverter::class);
+        //
     }
 
     /**

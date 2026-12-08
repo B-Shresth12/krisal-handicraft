@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Tests choose the visitor country themselves (CF-IPCountry / Http::fake). -->
+        <env name="GEOIP_LOCAL_COUNTRY" value=""/>
+        <env name="GEOIP_URL" value="https://api.country.is/{ip}"/>
     </php>
 </phpunit>

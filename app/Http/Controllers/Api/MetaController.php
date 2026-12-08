@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\StorefrontBootstrapService;
 use App\Support\ApiResponse;
-use App\Support\ClientCountry;
+use App\Support\ClientCurrency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +21,6 @@ class MetaController extends Controller
 
     public function currency(Request $request, StorefrontBootstrapService $bootstrap): JsonResponse
     {
-        return ApiResponse::make($bootstrap->currency(ClientCountry::fromRequest($request)));
+        return ApiResponse::make($bootstrap->currency(ClientCurrency::country($request)));
     }
 }

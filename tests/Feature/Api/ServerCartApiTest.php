@@ -58,7 +58,7 @@ class ServerCartApiTest extends TestCase
     public function test_cart_response_shape_and_add_update_remove_clear(): void
     {
         $empty = $this->getJson('/api/v1/cart', $this->guest())->assertOk();
-        $empty->assertExactJsonStructure(['items', 'itemCount', 'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'], 'totalsNpr' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total'], 'coupon', 'couponError', 'issues', 'source'])
+        $empty->assertExactJsonStructure(['items', 'itemCount', 'totals' => ['subtotal', 'shipping', 'estimatedTax', 'discount', 'total', 'shippingMethod'], 'currency', 'coupon', 'couponError', 'issues', 'source'])
             ->assertJsonPath('itemCount', 0)->assertJsonPath('totals.shipping', 0);
 
         $added = $this->addBowl($this->guest(), 2)->assertCreated();

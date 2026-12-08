@@ -8,7 +8,6 @@ use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
 use App\Models\Customer;
 use App\Models\Order;
-use App\Services\CurrencyConverter;
 use App\Services\OrderReferenceGenerator;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -24,7 +23,7 @@ class OrderFactory extends Factory
      */
     public function definition(): array
     {
-        $rate = app(CurrencyConverter::class)->rate();
+        $rate = 135; // sample NPR amounts only
         $subtotalUsd = fake()->randomFloat(2, 40, 400);
         $shippingUsd = fake()->randomElement([0, 15, 35]);
         $totalUsd = $subtotalUsd + $shippingUsd;
@@ -39,7 +38,6 @@ class OrderFactory extends Factory
             'payment_status' => PaymentStatus::Pending,
             'payment_provider' => PaymentProvider::Cod,
             'display_currency' => Currency::Usd,
-            'exchange_rate' => $rate,
             'subtotal_usd' => $subtotalUsd,
             'subtotal_npr' => round($subtotalUsd * $rate, 2),
             'discount_usd' => 0,

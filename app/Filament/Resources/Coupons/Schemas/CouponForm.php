@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Coupons\Schemas;
 use App\Enums\CouponType;
 use App\Enums\Currency;
 use App\Filament\Support\MoneyFields;
-use App\Services\CurrencyConverter;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -61,17 +60,15 @@ class CouponForm
                                     ->maxValue(fn (Get $get): ?float => self::isFixed($get) ? null : 100)
                                     ->required(),
                                 TextInput::make('value_npr')
-                                    ->label('Discount amount (NPR override)')
+                                    ->label('Discount amount (NPR)')
                                     ->prefix(Currency::Npr->symbol())
                                     ->integer()
                                     ->step(1)
                                     ->minValue(1)
                                     ->visible(fn (Get $get): bool => self::isFixed($get))
-                                    ->placeholder(fn (Get $get): ?string => filled($get('value'))
-                                        ? number_format((int) app(CurrencyConverter::class)->usdToNpr($get('value')))
-                                        : null)
-                                    ->helperText(fn (): string => 'Whole rupees. Leave blank to convert automatically at 1 USD = '
-                                        .app(CurrencyConverter::class)->formattedRate().' NPR.'),
+                                    ->required(fn (Get $get): bool => self::isFixed($get))
+                                    ->validationMessages(['required' => 'Please enter the discount amount in NPR.'])
+                                    ->helperText('Whole rupees.'),
                                 ...MoneyFields::make('min_subtotal', 'Minimum subtotal'),
                             ]),
                         Grid::make(1)

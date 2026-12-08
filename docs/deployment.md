@@ -32,6 +32,6 @@ php artisan config:cache && php artisan route:cache
 
 ## Edge and network
 
-- Put the app behind Cloudflare (or any proxy that sets `CF-IPCountry`) so `/bootstrap` and `/currency` can suggest NPR to visitors in Nepal; without that header `detectedCountry` is `null`.
+- Visitor country (NPR for Nepal, USD otherwise): Cloudflare's `CF-IPCountry` is used when present; otherwise the server looks the client IP up at `GEOIP_URL` (default `https://api.country.is/{ip}`, cached per IP for a day, failures for 10 minutes, `GEOIP_TIMEOUT` seconds). The server needs outbound HTTPS for this; a failed lookup suggests USD. Behind a load balancer or reverse proxy that is not PHP-FPM's direct client, configure trusted proxies or every visitor looks like the proxy's IP (and gets USD).
 - Configure trusted proxies so rate limits key on the real client IP.
 - The `/api/v1/health` endpoint is safe for uptime checks (no database details).

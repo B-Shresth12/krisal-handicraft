@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\StockStatus;
-use App\Services\CurrencyConverter;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -124,45 +123,6 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
-    }
-
-    /**
-     * NPR is an override; the effective amount is the override or the USD
-     * amount converted at the configured rate.
-     */
-    protected function effectivePriceNpr(): Attribute
-    {
-        return Attribute::get(fn (): int => $this->hasPriceNprOverride()
-            ? (int) round((float) $this->price_npr)
-            : (app(CurrencyConverter::class)->usdToNpr($this->price) ?? 0));
-    }
-
-    /**
-     * The effective NPR compare-at amount, or null when neither amount exists.
-     */
-    protected function effectiveCompareAtPriceNpr(): Attribute
-    {
-        return Attribute::get(function (): ?int {
-            if ($this->hasCompareAtPriceNprOverride()) {
-                return (int) round((float) $this->compare_at_price_npr);
-            }
-
-            if ($this->compare_at_price === null) {
-                return null;
-            }
-
-            return app(CurrencyConverter::class)->usdToNpr($this->compare_at_price);
-        });
-    }
-
-    public function hasPriceNprOverride(): bool
-    {
-        return $this->price_npr !== null;
-    }
-
-    public function hasCompareAtPriceNprOverride(): bool
-    {
-        return $this->compare_at_price_npr !== null;
     }
 
     /**

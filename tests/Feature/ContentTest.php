@@ -100,11 +100,6 @@ class ContentTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        Livewire::test(StoreSettings::class)
-            ->fillForm(['usd_to_npr_rate' => 140])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
         $setting = StoreSetting::current();
 
         $this->assertSame('Krisal Handicraft', $setting->brand_name);
@@ -113,7 +108,6 @@ class ContentTest extends TestCase
         $this->assertSame(['First paragraph.', 'Second paragraph.'], $setting->about_story_paragraphs);
         $this->assertSame('https://instagram.com/example', $setting->instagram_url);
         $this->assertSame(139, $setting->metric_total_listings_count);
-        $this->assertEquals(140, (float) $setting->usd_to_npr_rate);
     }
 
     public function test_branding_images_can_be_uploaded_from_the_settings_page(): void

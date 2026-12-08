@@ -17,7 +17,6 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
-use App\Services\CurrencyConverter;
 use Database\Seeders\ContentSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,7 +53,6 @@ class ShippingAndMarketingTest extends TestCase
         $this->assertSame('0.00', $percent->discountFor(0));
         $this->assertTrue($percent->meetsMinimum(100));
         $this->assertFalse($percent->meetsMinimum(99.99));
-        $this->assertNull($percent->effective_value_npr);
         $this->assertTrue($percent->isCurrentlyValid());
 
         $fixed = Coupon::factory()->fixed(50)->create([
@@ -64,12 +62,7 @@ class ShippingAndMarketingTest extends TestCase
 
         $this->assertSame('50.00', $fixed->discountFor(200));
         $this->assertSame('30.00', $fixed->discountFor(30));
-        $this->assertSame(7000, $fixed->effective_value_npr);
-        $this->assertTrue($fixed->hasValueNprOverride());
-
-        $auto = Coupon::factory()->fixed(50)->create(['code' => 'AUTO50']);
-
-        $this->assertSame((int) app(CurrencyConverter::class)->usdToNpr(50), $auto->effective_value_npr);
+        $this->assertSame('7000.00', $fixed->value_npr);
     }
 
     public function test_coupon_validity_states(): void
@@ -95,7 +88,7 @@ class ShippingAndMarketingTest extends TestCase
                 'value' => 50,
                 'value_npr' => 7000,
                 'min_subtotal' => 100,
-                'min_subtotal_npr' => null,
+                'min_subtotal_npr' => 13500,
                 'max_uses' => 100,
                 'max_uses_per_email' => 1,
                 'is_active' => true,
@@ -106,9 +99,23 @@ class ShippingAndMarketingTest extends TestCase
         $coupon = Coupon::where('code', 'SAVE10')->firstOrFail();
 
         $this->assertSame(CouponType::Fixed, $coupon->type);
-        $this->assertSame(7000, $coupon->effective_value_npr);
+        $this->assertSame('7000.00', $coupon->value_npr);
         $this->assertSame(100, $coupon->max_uses);
         $this->assertSame(1, $coupon->max_uses_per_email);
+    }
+
+    public function test_fixed_coupon_requires_the_npr_amount(): void
+    {
+        Livewire::test(CreateCoupon::class)
+            ->fillForm([
+                'code' => 'NONPR',
+                'type' => CouponType::Fixed->value,
+                'value' => 50,
+                'value_npr' => null,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['value_npr' => 'required']);
     }
 
     public function test_percent_coupon_value_must_not_exceed_one_hundred(): void

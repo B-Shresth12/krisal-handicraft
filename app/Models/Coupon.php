@@ -3,11 +3,9 @@
 namespace App\Models;
 
 use App\Enums\CouponType;
-use App\Services\CurrencyConverter;
 use Database\Factories\CouponFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -54,53 +52,6 @@ class Coupon extends Model
     public function isFixed(): bool
     {
         return $this->type === CouponType::Fixed;
-    }
-
-    /**
-     * The effective NPR discount for fixed-amount coupons. Percentage coupons
-     * have no NPR equivalent because they are a share of the order.
-     */
-    protected function effectiveValueNpr(): Attribute
-    {
-        return Attribute::get(function (): ?int {
-            if (! $this->isFixed()) {
-                return null;
-            }
-
-            if ($this->value_npr !== null) {
-                return (int) round((float) $this->value_npr);
-            }
-
-            return app(CurrencyConverter::class)->usdToNpr($this->value);
-        });
-    }
-
-    /**
-     * The effective NPR minimum subtotal, or null when there is none.
-     */
-    protected function effectiveMinSubtotalNpr(): Attribute
-    {
-        return Attribute::get(function (): ?int {
-            if ($this->min_subtotal_npr !== null) {
-                return (int) round((float) $this->min_subtotal_npr);
-            }
-
-            if ($this->min_subtotal === null) {
-                return null;
-            }
-
-            return app(CurrencyConverter::class)->usdToNpr($this->min_subtotal);
-        });
-    }
-
-    public function hasValueNprOverride(): bool
-    {
-        return $this->value_npr !== null;
-    }
-
-    public function hasMinSubtotalNprOverride(): bool
-    {
-        return $this->min_subtotal_npr !== null;
     }
 
     public function isExpired(): bool

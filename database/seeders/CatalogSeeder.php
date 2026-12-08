@@ -102,11 +102,11 @@ class CatalogSeeder extends Seeder
                     'short_description' => $row['short_description'],
                     'description' => $row['description'],
                     'price' => $row['price'],
-                    // Seed data only carries USD; NPR is derived until an
-                    // admin enters an override.
-                    'price_npr' => null,
+                    // Seed rows carry USD; sample NPR prices are USD x 135 unless the row sets them.
+                    'price_npr' => $row['price_npr'] ?? (int) round($row['price'] * 135),
                     'compare_at_price' => $row['compare_at_price'],
-                    'compare_at_price_npr' => null,
+                    'compare_at_price_npr' => $row['compare_at_price_npr']
+                        ?? ($row['compare_at_price'] === null ? null : (int) round($row['compare_at_price'] * 135)),
                     'category_id' => $categories[$row['category_slug']],
                     'stock_quantity' => $row['stock_quantity'],
                     'is_bestseller' => $row['is_bestseller'],

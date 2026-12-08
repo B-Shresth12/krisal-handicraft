@@ -21,7 +21,7 @@ class MetaApiTest extends TestCase
     public function test_currency_matches_the_bootstrap_logic(): void
     {
         $this->getJson('/api/v1/currency')->assertOk()->assertExactJson([
-            'base' => 'USD', 'usdToNprRate' => 135, 'detectedCountry' => null, 'suggested' => 'USD', 'source' => 'LARAVEL_API',
+            'base' => 'USD', 'detectedCountry' => null, 'suggested' => 'USD', 'source' => 'LARAVEL_API',
         ]);
 
         $this->getJson('/api/v1/currency', ['CF-IPCountry' => 'np'])->assertOk()
