@@ -57,6 +57,7 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 - Sources: `database/seeders/data/catalog.json`, `content.json`, `images/`.
 - `AdminUserSeeder` requires `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` in `.env` (no default password).
 - `DemoOrdersSeeder` is local-only and not called by `DatabaseSeeder`.
+- `php artisan shop:purge-qa-data` lists QA-TEST rows (name `QA-TEST…` / email `qa-test…`); `--force` deletes them and restores the stock their orders took.
 - `php artisan storage:link` is needed for uploaded images.
 
 ## Testing

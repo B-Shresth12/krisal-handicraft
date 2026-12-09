@@ -59,7 +59,7 @@ class ReviewForm
                             ->columnSpan(1)
                             ->schema([
                                 Section::make('Moderation')
-                                    ->description('Approving a review does not change the product rating or review count.')
+                                    ->description('Only approved reviews count towards the product rating and review count; changing the status updates them.')
                                     ->schema([
                                         Select::make('status')
                                             ->options(ReviewStatus::class)

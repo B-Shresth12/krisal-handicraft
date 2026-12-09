@@ -41,6 +41,7 @@ public storefront and no API in this repository.
 - `database/seeders/data/content.json` and `database/seeders/data/images/` feed `ContentSeeder` (store settings, team, partners).
 - Seeders are idempotent (`updateOrCreate`) and copy bundled images into the `public` disk (`catalog/` and `branding/`).
 - `DemoOrdersSeeder` is local-only, is never called by `DatabaseSeeder`, and is for demo data.
+- `php artisan shop:purge-qa-data` lists QA-TEST rows (name `QA-TEST…` / email `qa-test…`); `--force` deletes them and restores the stock their orders took.
 
 ## Testing
 
