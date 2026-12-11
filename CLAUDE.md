@@ -7,11 +7,10 @@ Laravel 13 (PHP 8.3) app for the KRISAL HANDICRAFT store: a Filament 5.11 admin 
 ## Commands
 
 ```bash
-composer dev                                  # php artisan dev: server on :8000, queue worker, Vite
+composer dev                                  # php artisan dev: server on :8000, queue worker
 composer test                                 # config:clear, then php artisan test
 php artisan test --filter=test_name           # single test (or pass a file path)
 vendor/bin/pint                               # format; --test to check only
-npm run build                                 # only after CSS/JS/Blade/Vite changes
 ```
 
 Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `composer test`.
@@ -30,6 +29,7 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 ## Architecture
 
 ### Admin panel (Filament)
+- No npm, Vite or Tailwind build: CSS/JS are plain files in `public/` linked directly. Admin panel overrides live in `public/css/admin.css` (loaded via a `HEAD_END` render hook in `AdminPanelProvider`). Filament's own precompiled CSS has no Tailwind utilities, so custom Blade must use inline styles or `fi-*` classes.
 - Panel `admin` configured in `app/Providers/Filament/AdminPanelProvider.php`; auto-discovers `app/Filament/{Resources,Pages,Widgets}`. Generate with `php artisan make:filament-*`, don't register manually.
 - Each resource folder splits into `Schemas/` (forms/infolists), `Tables/`, and `Pages/`.
 - Filament routes are vendor routes: `route:list --except-vendor` won't show `/admin`.

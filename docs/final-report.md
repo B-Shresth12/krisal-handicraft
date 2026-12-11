@@ -162,8 +162,8 @@ Migrations: none.
 - The existing `store_settings.usd_to_npr_rate` column has a database default of
   `135` from the original schema; application code never uses a hardcoded rate
   and always reads it through `CurrencyConverter`.
-- The panel intentionally has no custom Vite theme; only
-  `resources/css/app.css` and `resources/js/app.js` are Vite inputs.
+- No npm/Vite build; the panel's CSS overrides are the plain file
+  `public/css/admin.css`.
 - `DemoOrdersSeeder` is local-only and deliberately not part of
   `DatabaseSeeder`.
 - No API routes, controllers, API resources, tokens, storefront or React code

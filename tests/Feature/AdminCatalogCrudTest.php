@@ -36,7 +36,7 @@ class AdminCatalogCrudTest extends TestCase
 
     public function test_catalog_pages_load(): void
     {
-        $this->get('/admin/categories')->assertOk();
+        $this->get('/admin/categories')->assertOk()->assertSee('css/admin.css', false);
         $this->get('/admin/collections')->assertOk();
         $this->get('/admin/products')->assertOk();
 

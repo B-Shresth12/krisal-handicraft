@@ -1,17 +1,17 @@
 # AGENTS.md
 
 Laravel 13 admin app for the KRISAL HANDICRAFT store (PHP 8.3, Filament 5.11,
-Vite 8/Tailwind 4). The Filament panel is the whole application: there is no
+no npm/Vite). The Filament panel is the whole application: there is no
 public storefront and no API in this repository.
 
 ## Commands
 
-- `composer dev` — starts `php artisan dev`: web server on http://localhost:8000, database queue worker, and Vite together.
+- `composer dev` — starts `php artisan dev`: web server on http://localhost:8000, database queue worker together.
 - `composer test` — clears config, then runs `php artisan test`. Tests use in-memory SQLite (`phpunit.xml`), not the local DB.
 - `php artisan test tests/Feature/ExampleTest.php` or `php artisan test --filter=test_name` — run a single test.
 - `vendor/bin/pint` — format PHP; use `vendor/bin/pint --test` to check. There is no composer lint script.
-- `npm install` then `npm run build` — assets. `node_modules` is untracked/absent; `.npmrc` sets `ignore-scripts=true`.
-- Typical check before finishing: `php artisan migrate` → `vendor/bin/pint` → `composer test`; run `npm run build` if you changed CSS, JS, or Blade/Vite inputs.
+- No npm, Vite or Tailwind build: CSS/JS are plain files in `public/` linked directly. Admin panel overrides live in `public/css/admin.css` (loaded via a `HEAD_END` render hook in `AdminPanelProvider`). Filament's own precompiled CSS has no Tailwind utilities, so custom Blade must use inline styles or `fi-*` classes.
+- Typical check before finishing: `php artisan migrate` → `vendor/bin/pint` → `composer test`.
 
 ## Environment and setup
 
@@ -20,7 +20,7 @@ public storefront and no API in this repository.
 - `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` are required by `AdminUserSeeder`. There is no default admin password anywhere.
 - `php artisan db:seed` runs `StoreSettingsSeeder`, `CatalogSeeder`, then `AdminUserSeeder`.
 - `php artisan storage:link` is required for uploaded images served from the `public` disk.
-- `composer setup` is for a fresh checkout (install, key, `migrate --force`, npm install/build).
+- `composer setup` is for a fresh checkout (install, key, `migrate --force`).
 - `composer install/update` runs `filament:upgrade` via `post-autoload-dump`; expect Filament file changes after dependency updates.
 
 ## Structure
@@ -33,7 +33,6 @@ public storefront and no API in this repository.
 - `App\Services\CurrencyConverter` is a memoized singleton and the only place USD→NPR rates are read. Never hardcode a rate; the single-row `store_settings.usd_to_npr_rate` entry defaults to 135.
 - `config/shop.php` holds tunables such as low-stock threshold; `config/countries.php` holds ISO-3166 countries for address forms (`ClientCountry::isoCode()` resolves names).
 - `routes/web.php` only defines `/`. Filament routes are vendor routes, so `php artisan route:list --except-vendor` will not show `/admin`.
-- Vite inputs are `resources/css/app.css` and `resources/js/app.js`. The Filament panel intentionally has no custom Vite theme.
 
 ## Data and seeders
 

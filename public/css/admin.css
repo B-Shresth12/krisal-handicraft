@@ -1,8 +1,3 @@
-@import '../../../../vendor/filament/filament/resources/css/theme.css';
-
-@source '../../../../app/Filament/**/*';
-@source '../../../../resources/views/filament/**/*';
-
 /* Warm off-white page behind white cards, matching the storefront's beige. */
 html:not(.dark) .fi-body {
     background-color: #faf7f2;

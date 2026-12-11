@@ -10,7 +10,6 @@ services documented in [`docs/services.md`](docs/services.md).
 
 - PHP 8.3+ with the usual Laravel extensions
 - Composer 2
-- Node 20+ and npm (only for the Vite assets)
 - MySQL 8 (the working `.env`) or SQLite (the default `.env.example` and tests)
 
 ## Setup
@@ -21,9 +20,9 @@ services documented in [`docs/services.md`](docs/services.md).
 composer setup
 ```
 
-`composer setup` installs PHP and npm dependencies, copies `.env.example` to
+`composer setup` installs PHP dependencies, copies `.env.example` to
 `.env` when missing, generates the application key, runs `php artisan migrate
---force`, and builds the assets.
+--force`. There is no npm/asset build.
 
 Then create the public storage link (required before uploaded catalog images
 can be served):
@@ -98,7 +97,7 @@ composer dev
 ```
 
 This starts the PHP web server on <http://localhost:8000>, the database queue
-worker, and Vite in one command. Sign in at <http://localhost:8000/admin>.
+worker in one command. Sign in at <http://localhost:8000/admin>.
 
 Useful commands:
 
@@ -106,7 +105,6 @@ Useful commands:
 php artisan migrate              # apply new additive migrations
 vendor/bin/pint                  # format PHP
 vendor/bin/pint --test           # check formatting only
-npm run build                    # rebuild CSS/JS assets
 ```
 
 ## Testing

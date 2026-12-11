@@ -8,8 +8,6 @@ These commands were verified against Laravel 13.42 and Filament 5.11.
 
 ```sh
 composer install --no-dev --optimize-autoloader
-npm ci
-npm run build
 php artisan migrate --force   # additive migrations only
 php artisan storage:link
 php artisan optimize
@@ -25,8 +23,8 @@ What they do:
   covered by `filament:optimize` for Filament icons, but running it explicitly
   is harmless.
 
-Run the cache commands **after** `migrate` and after the assets have been
-built. They must be re-run whenever resources, pages, widgets, config or
+Run the cache commands **after** `migrate`.
+They must be re-run whenever resources, pages, widgets, config or
 routes change (a stale config cache also ignores `.env` changes).
 
 ## Clearing caches
