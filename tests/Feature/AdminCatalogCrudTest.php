@@ -64,6 +64,21 @@ class AdminCatalogCrudTest extends TestCase
         ]);
     }
 
+    public function test_no_more_than_five_categories_can_be_featured(): void
+    {
+        Category::factory()->count(Category::MAX_FEATURED)->create(['is_featured' => true]);
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Gongs', 'slug' => 'gongs', 'is_featured' => true])
+            ->call('create')
+            ->assertHasFormErrors(['is_featured']);
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Gongs', 'slug' => 'gongs', 'is_featured' => false])
+            ->call('create')
+            ->assertHasNoFormErrors();
+    }
+
     public function test_collection_can_be_created_with_products(): void
     {
         $product = Product::factory()->create();

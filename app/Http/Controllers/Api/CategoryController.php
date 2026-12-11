@@ -19,7 +19,7 @@ class CategoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->cache->respond('categories.index', [], fn (): JsonResponse => $this->indexUncached($request));
+        return $this->cache->respond('categories.index', ['featured' => $request->boolean('featured')], fn (): JsonResponse => $this->indexUncached($request));
     }
 
     private function indexUncached(Request $request): JsonResponse
@@ -27,7 +27,7 @@ class CategoryController extends Controller
         return ApiResponse::make([
             'categories' => [
                 CategoryResource::allCategory(),
-                ...CategoryResource::collection($this->content->categories())->resolve($request),
+                ...CategoryResource::collection($this->content->categories($request->boolean('featured')))->resolve($request),
             ],
         ]);
     }

@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['slug', 'name', 'description', 'sort_order', 'is_active'])]
+#[Fillable(['slug', 'name', 'description', 'sort_order', 'is_active', 'is_featured'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
+
+    /** Featured categories make up the storefront nav, which has room for this many. */
+    public const MAX_FEATURED = 5;
 
     /**
      * Get the attributes that should be cast.
@@ -24,6 +27,7 @@ class Category extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'is_featured' => 'boolean',
         ];
     }
 

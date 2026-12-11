@@ -19,10 +19,11 @@ class StorefrontContentService
     /**
      * @return SupportCollection<int, Category>
      */
-    public function categories(): SupportCollection
+    public function categories(bool $featuredOnly = false): SupportCollection
     {
         return Category::query()
             ->where('is_active', true)
+            ->when($featuredOnly, fn (Builder $query) => $query->where('is_featured', true)->limit(Category::MAX_FEATURED))
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

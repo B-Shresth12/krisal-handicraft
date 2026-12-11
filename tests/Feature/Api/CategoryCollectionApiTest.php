@@ -13,6 +13,19 @@ class CategoryCollectionApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_featured_filter_returns_only_featured_categories(): void
+    {
+        Category::factory()->create(['slug' => 'bowls', 'is_featured' => true]);
+        Category::factory()->create(['slug' => 'gongs']);
+        Category::factory()->create(['slug' => 'hidden', 'is_featured' => true, 'is_active' => false]);
+
+        $this->getJson('/api/v1/categories')->assertOk()->assertJsonCount(3, 'categories');
+
+        $featured = $this->getJson('/api/v1/categories?featured=1')->assertOk();
+
+        $this->assertSame(['all', 'bowls'], array_column($featured->json('categories'), 'slug'));
+    }
+
     public function test_categories_start_with_the_all_pseudo_category(): void
     {
         Category::factory()->create([

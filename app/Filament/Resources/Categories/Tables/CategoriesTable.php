@@ -32,6 +32,9 @@ class CategoriesTable
                         ->counts('products')
                         ->label('Products')
                         ->badge(),
+                    IconColumn::make('is_featured')
+                        ->label('Featured')
+                        ->boolean(),
                     IconColumn::make('is_active')
                         ->label('Active')
                         ->boolean(),
@@ -45,6 +48,11 @@ class CategoriesTable
                 // Reordering writes through the query builder (no model events).
                 ->afterReordering(fn () => app(CatalogCache::class)->bump())
                 ->filters([
+                    TernaryFilter::make('is_featured')
+                        ->label('Featured')
+                        ->placeholder('All')
+                        ->trueLabel('Featured')
+                        ->falseLabel('Not featured'),
                     TernaryFilter::make('is_active')
                         ->label('Status')
                         ->placeholder('All')

@@ -93,7 +93,7 @@ Related with unknown product → 404 `{"products": [], "message": "Product not f
 { "product": null, "message": "Product not found.", "source": "LARAVEL_API" }
 ```
 
-### `GET /categories` → 200, `GET /categories/{slug}` → 200 | 404
+### `GET /categories[?featured=1]` → 200, `GET /categories/{slug}` → 200 | 404
 
 ```json
 {
@@ -105,7 +105,7 @@ Related with unknown product → 404 `{"products": [], "message": "Product not f
 }
 ```
 
-Single: `{"category": {...}, "source": ...}`; 404 `{"category": null, "message": "Category not found.", "source": ...}`. `/categories/all` works. `description` omitted when empty.
+Single: `{"category": {...}, "source": ...}`; 404 `{"category": null, "message": "Category not found.", "source": ...}`. `/categories/all` works. `description` omitted when empty. `?featured=1` returns `all` plus only the categories featured for the nav (at most 5, set in the admin).
 
 ### `GET /collections[?featured=1]` → 200, `GET /collections/{slug}` → 200 | 404
 
