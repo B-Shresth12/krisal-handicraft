@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Collection;
+use App\Models\Page;
 use App\Models\ProductImage;
 use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +12,7 @@ use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * Read queries for the non-product storefront content: categories,
- * collections and testimonials. All queries eager load what the API
+ * collections, testimonials and content pages. All queries eager load what the API
  * resources render so lazy loading is never triggered.
  */
 class StorefrontContentService
@@ -69,6 +70,11 @@ class StorefrontContentService
             ->orderBy('id')
             ->limit($limit)
             ->get();
+    }
+
+    public function page(string $slug): ?Page
+    {
+        return Page::query()->where('slug', $slug)->first();
     }
 
     private function collectionQuery(): Builder

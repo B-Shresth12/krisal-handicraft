@@ -40,6 +40,7 @@ class CatalogCacheTest extends TestCase
             '/api/v1/categories',
             '/api/v1/collections',
             '/api/v1/reviews',
+            '/api/v1/pages/about',
             '/api/v1/bootstrap',
         ];
     }

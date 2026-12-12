@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\CollectionProduct;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductImage;
@@ -78,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
             StoreSetting::class,
             TeamMember::class,
             ProductionPartner::class,
+            Page::class,
         ] as $model) {
             $model::observe(StorefrontCacheObserver::class);
         }

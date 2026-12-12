@@ -26,6 +26,7 @@ overrides; when null the effective NPR value is derived through
 | --- | --- | --- |
 | `store_settings` | Single settings row | `usd_to_npr_rate`, brand/contact/social fields, hero fields, promotion fields, about fields, `about_story_paragraphs` JSON, metric fields, image paths |
 | `team_members` | People behind the workshop | `name`, `role`, `bio`, `photo`, `sort_order`, `is_active` |
+| `pages` | Storefront content pages; rows are fixed and created by the migration | `slug` unique (the storefront route), `title`, `content` rich text HTML |
 | `production_partners` | Workshops/manufacturers | `name`, `location`, `description`, `logo`, `sort_order`, `is_active` |
 
 ## Shipping and marketing

@@ -37,7 +37,7 @@ Budgets are enforced by `tests/Feature/Performance/QueryBudgetTest.php`. N+1 gua
 
 ### Server: `App\Support\CatalogCache`
 
-- **Coverage.** `GET /products` (all filters), `/products/{id}`, `/related`, `/reviews`, `featured`, `bestsellers`, `new-arrivals`, `/categories[/{slug}]`, `/collections[/{slug}]`, `/reviews`, `/shipping/methods`, and the static part of `/bootstrap`. The `currency` block of `/bootstrap` is composed per request.
+- **Coverage.** `GET /products` (all filters), `/products/{id}`, `/related`, `/reviews`, `featured`, `bestsellers`, `new-arrivals`, `/categories[/{slug}]`, `/collections[/{slug}]`, `/reviews`, `/pages/{slug}`, `/shipping/methods`, and the static part of `/bootstrap`. The `currency` block of `/bootstrap` is composed per request.
 - **Keys.** `catalog:{version}:{endpoint}:{md5(normalized params)}`. Normalizing drops empty params, trims values and sorts keys, so equivalent query strings share one entry. Searches longer than 64 characters are not cached.
 - **Values.** `{status, json, etag}`. A hit returns the stored JSON as-is: no SQL, no serialization.
 - **Lifetime.** `Cache::flexible([600, 900])`: an entry is fresh for 10 minutes, then served stale for up to 5 more minutes while one request refreshes it.

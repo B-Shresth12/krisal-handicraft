@@ -70,18 +70,6 @@ class ContentTest extends TestCase
 
         Livewire::test(StoreSettings::class)
             ->fillForm([
-                'about_headline' => 'Our story',
-                'about_location_label' => 'Kathmandu, Nepal',
-                'about_story_paragraphs' => [
-                    ['paragraph' => 'First paragraph.'],
-                    ['paragraph' => 'Second paragraph.'],
-                ],
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        Livewire::test(StoreSettings::class)
-            ->fillForm([
                 'instagram_url' => 'https://instagram.com/example',
                 'facebook_url' => 'https://facebook.com/example',
             ])
@@ -105,7 +93,6 @@ class ContentTest extends TestCase
         $this->assertSame('Krisal Handicraft', $setting->brand_name);
         $this->assertSame('Handmade for your peace', $setting->hero_title);
         $this->assertSame('2026-01-07', $setting->promo_announcement_date->toDateString());
-        $this->assertSame(['First paragraph.', 'Second paragraph.'], $setting->about_story_paragraphs);
         $this->assertSame('https://instagram.com/example', $setting->instagram_url);
         $this->assertSame(139, $setting->metric_total_listings_count);
     }

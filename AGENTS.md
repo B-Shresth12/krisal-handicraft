@@ -27,6 +27,7 @@ public storefront and no API in this repository.
 
 - Filament panel `admin` is served at `/admin` and configured in `app/Providers/Filament/AdminPanelProvider.php`. It auto-discovers `app/Filament/{Resources,Pages,Widgets}` under `App\Filament\*`; generate files with `php artisan make:filament-*` instead of registering them manually.
 - Providers are registered in `bootstrap/providers.php`, not `config/app.php`.
+- `pages` holds the storefront's About and policy pages (rich text, edited under Content → Pages). The rows come from the migration and each `slug` is a storefront route, so they can't be created or deleted in the admin.
 - Models use PHP attributes (`#[Fillable]`, `#[Hidden]`) rather than `$fillable`/`$hidden`; follow that pattern for new models.
 - Filament resources are split into `Schemas/` (forms) and `Tables/` classes, one folder per entity, with `Pages/` beside them.
 - Domain enums live in `app/Enums` (`Currency`, `StockStatus`). Money fields follow USD + optional whole-rupee NPR override: see `docs/currency.md`.

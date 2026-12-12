@@ -7,13 +7,11 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -171,36 +169,6 @@ class StoreSettings extends Page
                                     ->placeholder('Free delivery available across listed items'),
                             ]),
 
-                        Tab::make('About')
-                            ->icon(Heroicon::OutlinedBookOpen)
-                            ->columns(2)
-                            ->schema([
-                                TextInput::make('about_headline')
-                                    ->label('About headline')
-                                    ->maxLength(255)
-                                    ->columnSpanFull(),
-                                TextInput::make('about_location_label')
-                                    ->label('Location label')
-                                    ->maxLength(255)
-                                    ->prefixIcon(Heroicon::OutlinedMapPin),
-                                Section::make('Story paragraphs')
-                                    ->description('Each row is one paragraph on the about page. Drag rows to reorder them.')
-                                    ->columnSpanFull()
-                                    ->schema([
-                                        Repeater::make('about_story_paragraphs')
-                                            ->hiddenLabel()
-                                            ->simple(
-                                                Textarea::make('paragraph')
-                                                    ->hiddenLabel()
-                                                    ->rows(3)
-                                                    ->required(),
-                                            )
-                                            ->reorderable()
-                                            ->addActionLabel('Add paragraph')
-                                            ->defaultItems(0),
-                                    ]),
-                            ]),
-
                         Tab::make('Social links')
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->columns(2)
@@ -271,10 +239,6 @@ class StoreSettings extends Page
         $data = $this->form->getState();
 
         $setting = StoreSetting::current();
-        $data['about_story_paragraphs'] = collect($data['about_story_paragraphs'] ?? [])
-            ->filter(fn (mixed $paragraph): bool => filled($paragraph))
-            ->values()
-            ->all();
 
         $setting->update($data);
 
@@ -294,10 +258,6 @@ class StoreSettings extends Page
         $data = $setting->attributesToArray();
 
         unset($data['id'], $data['created_at'], $data['updated_at']);
-
-        $data['about_story_paragraphs'] = collect($setting->about_story_paragraphs ?? [])
-            ->values()
-            ->all();
 
         return $data;
     }

@@ -9,7 +9,7 @@ Conventions:
 - "Omitted when empty" keys are left out, never `null`. Arrays are always present; `specifications` is always an object (`{}` when empty).
 - Image URLs are absolute (built on `APP_URL`). Only active, non-deleted products/categories/collections are exposed.
 - CORS: origins from `FRONTEND_URLS`, methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, Idempotency-Key, X-Requested-With, Authorization, X-Guest-Token`, no credentials; preflights cached for 24 h.
-- HTTP caching: public catalog GETs (products, categories, collections, reviews, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. Any response that depends on the visitor's currency (bootstrap, products, cart, orders) adds `Vary: CF-IPCountry`; when the country came from a GeoIP lookup (no `CF-IPCountry` header) cacheable responses are `Cache-Control: private, max-age=0, must-revalidate` instead. The server cache keeps product responses per currency. Every other response is `Cache-Control: no-store, private`.
+- HTTP caching: public catalog GETs (products, categories, collections, reviews, pages, bootstrap) send an `ETag` and `Cache-Control: public, max-age=0, must-revalidate, s-maxage=60`; send `If-None-Match` to get an empty `304`. Any response that depends on the visitor's currency (bootstrap, products, cart, orders) adds `Vary: CF-IPCountry`; when the country came from a GeoIP lookup (no `CF-IPCountry` header) cacheable responses are `Cache-Control: private, max-age=0, must-revalidate` instead. The server cache keeps product responses per currency. Every other response is `Cache-Control: no-store, private`.
 - Rate limits (per IP): all routes 120/min; `POST /orders` 10/min; `POST /newsletter/subscribe` 5/min; `GET /orders/{reference}` 20/min.
 
 ## Errors
@@ -139,6 +139,19 @@ Single: `{"category": {...}, "source": ...}`; 404 `{"category": null, "message":
 ```
 
 Approved only, `sort_order`.
+
+### `GET /pages/{slug}` → 200 | 404
+
+Slugs: `about`, `shipping` (delivery policy), `returns` (exchange policy), `privacy`, `terms`.
+
+```json
+{
+  "page": { "slug": "terms", "title": "Terms & Conditions", "content": "<h2>Orders</h2><p>...</p>" },
+  "source": "LARAVEL_API"
+}
+```
+
+`content` is sanitized HTML from the admin rich text editor (Content → Pages), safe to inject as-is; `""` until staff write it. Image URLs in it are absolute. 404 `{"page": null, "message": "Page not found.", ...}`.
 
 ## Store
 

@@ -46,6 +46,7 @@ class QueryBudgetTest extends TestCase
             '/api/v1/categories' => 1,
             '/api/v1/collections' => 1,
             '/api/v1/reviews' => 2,
+            '/api/v1/pages/about' => 1,
             '/api/v1/bootstrap' => 5,
         ];
 

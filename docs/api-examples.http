@@ -53,6 +53,10 @@ Accept: application/json
 GET {{base}}/reviews?featured=1&limit=3
 Accept: application/json
 
+### Content pages
+GET {{base}}/pages/terms
+Accept: application/json
+
 ### Shipping methods
 GET {{base}}/shipping/methods?country=Nepal
 Accept: application/json
