@@ -182,25 +182,38 @@ class CommerceTest extends TestCase
             ->assertSee('9800000001');
     }
 
-    public function test_order_status_transitions_are_enforced(): void
+    public function test_staff_can_set_any_status_and_stock_follows_cancellation(): void
     {
-        $this->assertTrue(OrderStatus::Pending->canTransitionTo(OrderStatus::Processing));
-        $this->assertTrue(OrderStatus::Processing->canTransitionTo(OrderStatus::Shipped));
-        $this->assertFalse(OrderStatus::Delivered->canTransitionTo(OrderStatus::Pending));
-        $this->assertTrue(OrderStatus::Delivered->isFinal());
-
+        $product = Product::factory()->create(['stock_quantity' => 10]);
         $order = Order::factory()->create(['status' => OrderStatus::Pending]);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $product->id, 'quantity' => 2]);
+
+        // [new status, expected stock]: straight to delivered, back to pending, cancel (twice), reopen.
+        foreach ([['delivered', 10], ['pending', 10], ['cancelled', 12], ['cancelled', 12], ['shipped', 10]] as [$status, $stock]) {
+            Livewire::test(ViewOrder::class, ['record' => $order->id])
+                ->callAction('changeStatus', ['status' => $status])
+                ->assertHasNoActionErrors();
+
+            $this->assertSame($status, $order->fresh()->status->value);
+            $this->assertSame($stock, $product->fresh()->stock_quantity);
+        }
+    }
+
+    public function test_reopening_a_cancelled_order_is_refused_without_stock(): void
+    {
+        $product = Product::factory()->create(['stock_quantity' => 0]);
+        $order = Order::factory()->create(['status' => OrderStatus::Pending]);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $product->id, 'quantity' => 2]);
+
+        Livewire::test(ViewOrder::class, ['record' => $order->id])->callAction('cancelRestock');
+        $product->refresh()->update(['stock_quantity' => 1]);
 
         Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->callAction('changeStatus', ['status' => OrderStatus::Processing->value]);
+            ->callAction('changeStatus', ['status' => 'pending'])
+            ->assertNotified('The order cannot be reopened');
 
-        $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
-
-        // Delivered is not an allowed transition from processing.
-        Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->callAction('changeStatus', ['status' => OrderStatus::Delivered->value]);
-
-        $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $this->assertSame(1, $product->fresh()->stock_quantity);
     }
 
     public function test_marking_payment_paid_updates_the_order_and_creates_a_payment(): void

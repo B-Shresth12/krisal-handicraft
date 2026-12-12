@@ -46,32 +46,6 @@ enum OrderStatus: string implements HasColor, HasLabel
     }
 
     /**
-     * The statuses this status may move to. A delivered or cancelled order is
-     * final, and a shipped order can only be delivered.
-     *
-     * @return array<int, OrderStatus>
-     */
-    public function allowedTransitions(): array
-    {
-        return match ($this) {
-            self::Pending => [self::Processing, self::Cancelled],
-            self::Processing => [self::Shipped, self::Cancelled],
-            self::Shipped => [self::Delivered],
-            self::Delivered, self::Cancelled => [],
-        };
-    }
-
-    public function canTransitionTo(self $status): bool
-    {
-        return in_array($status, $this->allowedTransitions(), true);
-    }
-
-    public function isFinal(): bool
-    {
-        return $this->allowedTransitions() === [];
-    }
-
-    /**
      * The customer-facing status line shown by the storefront. The pending
      * wording is fixed by the frontend contract.
      */

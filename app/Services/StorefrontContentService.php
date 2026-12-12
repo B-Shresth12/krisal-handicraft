@@ -24,7 +24,11 @@ class StorefrontContentService
     {
         return Category::query()
             ->where('is_active', true)
-            ->when($featuredOnly, fn (Builder $query) => $query->where('is_featured', true)->limit(Category::MAX_FEATURED))
+            ->when($featuredOnly, fn (Builder $query) => $query
+                ->where('is_featured', true)
+                // The nav must not lead to an empty category.
+                ->whereHas('products', fn (Builder $products) => $products->where('is_active', true))
+                ->limit(Category::MAX_FEATURED))
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

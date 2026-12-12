@@ -41,6 +41,22 @@ class OrderApiTest extends TestCase
         ], $overrides);
     }
 
+    public function test_payment_method_must_serve_the_delivery_country(): void
+    {
+        $abroad = ['shippingAddress' => ['city' => 'Austin', 'province' => 'Texas', 'postalCode' => '78701', 'country' => 'United States']];
+
+        $this->postJson('/api/v1/orders', $this->payload($abroad))->assertUnprocessable()->assertJsonValidationErrors('paymentMethod');
+        $this->postJson('/api/v1/orders', $this->payload(['paymentMethod' => 'bank_transfer']))->assertUnprocessable()->assertJsonValidationErrors('paymentMethod');
+
+        $this->postJson('/api/v1/orders', $this->payload([...$abroad, 'paymentMethod' => 'bank_transfer']))
+            ->assertCreated()
+            ->assertJsonPath('order.paymentMethod', 'bank_transfer');
+
+        // Cash on delivery covers all of Nepal, not only the Kathmandu Valley.
+        $this->postJson('/api/v1/orders', $this->payload(['shippingAddress' => ['city' => 'Pokhara', 'province' => 'Gandaki Province']]))
+            ->assertCreated();
+    }
+
     public function test_placing_an_order_creates_everything_and_decrements_stock(): void
     {
         $response = $this->postJson('/api/v1/orders', $this->payload())->assertCreated();

@@ -91,12 +91,15 @@ class BootstrapApiTest extends TestCase
         $response->assertJsonPath('currency.detectedCountry', null);
         $response->assertJsonPath('currency.suggested', 'USD');
         $response->assertJsonPath('paymentMethods.0.id', 'cod');
-        $response->assertJsonCount(1, 'paymentMethods');
+        $response->assertJsonCount(2, 'paymentMethods');
+        $response->assertJsonPath('paymentMethods.0.region', 'nepal');
+        $response->assertJsonPath('paymentMethods.1.region', 'international');
+        $response->assertJsonPath('countries.NP', 'Nepal');
 
         $payload = $response->json();
 
         $this->assertSame(
-            ['store', 'currency', 'paymentMethods', 'source'],
+            ['store', 'currency', 'paymentMethods', 'countries', 'source'],
             array_keys($payload),
         );
         $this->assertSame([
@@ -230,6 +233,6 @@ class BootstrapApiTest extends TestCase
         $this->assertSame([], $payload['store']['about']['productionPartners']);
         $this->assertSame(0, $payload['store']['metrics']['reviewCount']);
         $this->assertArrayNotHasKey('shippingMethods', $payload);
-        $this->assertCount(1, $payload['paymentMethods']);
+        $this->assertCount(2, $payload['paymentMethods']);
     }
 }

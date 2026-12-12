@@ -105,7 +105,7 @@ Related with unknown product → 404 `{"products": [], "message": "Product not f
 }
 ```
 
-Single: `{"category": {...}, "source": ...}`; 404 `{"category": null, "message": "Category not found.", "source": ...}`. `/categories/all` works. `description` omitted when empty. `?featured=1` returns `all` plus only the categories featured for the nav (at most 5, set in the admin).
+Single: `{"category": {...}, "source": ...}`; 404 `{"category": null, "message": "Category not found.", "source": ...}`. `/categories/all` works. `description` omitted when empty. `?featured=1` returns `all` plus only the categories featured for the nav (at most 5, set in the admin) that have an active product.
 
 ### `GET /collections[?featured=1]` → 200, `GET /collections/{slug}` → 200 | 404
 
@@ -151,7 +151,7 @@ Slugs: `about`, `shipping` (delivery policy), `returns` (exchange policy), `priv
 }
 ```
 
-`content` is sanitized HTML from the admin rich text editor (Content → Pages), safe to inject as-is; `""` until staff write it. Image URLs in it are absolute. 404 `{"page": null, "message": "Page not found.", ...}`.
+`content` is sanitized HTML from the admin rich text editor (Content → Pages), safe to inject as-is; `""` until staff write it. Image URLs in it are absolute. The admin refuses to save template placeholders (`Your Company Name`, `[Your …]`); the storefront shows the contact details from `/bootstrap` below each policy. 404 `{"page": null, "message": "Page not found.", ...}`.
 
 ## Store
 
@@ -181,14 +181,14 @@ Cached 60 s per detected country; invalidated when store settings, team members,
       "teamMembers": [{ "name": "Dinesh Ghale", "role": "Owner", "bio": "..." }],
       "productionPartners": [{ "name": "Nepalese Arts & Craft Export", "location": "Kathmandu, Nepal", "description": "..." }]
     },
-    "contact": { "location": "...", "email": "support@krisalhandicraft.com", "socialLinks": { "instagram": "...", "facebook": "..." } }
+    "contact": { "location": "...", "email": "support@krisalhandicraft.com", "phones": ["+977 9841000000"], "socialLinks": { "instagram": "...", "facebook": "..." } }
   },
   "currency": { "base": "USD", "detectedCountry": "NP", "suggested": "NPR" },
   "paymentMethods": [
-    { "id": "cod", "name": "Cash on Delivery (Kathmandu Valley)", "description": "Pay in person after inspecting your handcrafted instrument upon arrival." },
-    { "id": "fonepay", "name": "Bank Wire / Fonepay QR Transfer", "description": "Direct settlement via Nepal QR, eSewa, Khalti, or SWIFT transfer." },
-    { "id": "card", "name": "International Card Payment", "description": "Pay securely by card." }
+    { "id": "cod", "name": "Cash on Delivery", "description": "Pay in person after inspecting your handcrafted instrument upon arrival.", "region": "nepal" },
+    { "id": "bank_transfer", "name": "International Bank Transfer", "description": "We email you the bank details once we have confirmed your order. Nothing to pay now.", "region": "international" }
   ],
+  "countries": { "AF": "Afghanistan", "NP": "Nepal" },
   "source": "LARAVEL_API"
 }
 ```
@@ -289,7 +289,7 @@ Optional header `Idempotency-Key` (≤ 100 chars). Client totals, prices and car
 }
 ```
 
-Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `paymentMethod` `cod|fonepay|card` (the order currency comes from the visitor's IP; a `currency` field is ignored); when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
+Validation (422, dot keys): `shippingAddress.fullName` 2–80, `.email` email ≤190, `.phone` 7–18, `.address` ≥5, `.city`/`.province`/`.postalCode` ≥2, `.country` known name or ISO-2, `.orderNotes` ≤400; `paymentMethod` `cod` for delivery in Nepal, `bank_transfer` for every other country (the order currency comes from the visitor's IP; a `currency` field is ignored); when `useShippingForBilling` is false, `billingAddress.fullName` ≥2, `.address` ≥5, `.city` ≥2 are required. An invalid coupon is a 422 on `couponCode`.
 
 201 body (also returned by an idempotent replay with 200 and by `GET /orders/{reference}`):
 

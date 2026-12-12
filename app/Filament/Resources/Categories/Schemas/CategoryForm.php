@@ -54,7 +54,7 @@ class CategoryForm
                                     ->default(true),
                                 Toggle::make('is_featured')
                                     ->label('Featured in the navigation')
-                                    ->helperText('At most '.Category::MAX_FEATURED.' categories can be featured.')
+                                    ->helperText('At most '.Category::MAX_FEATURED.' categories can be featured. One without an active product stays hidden from the menu.')
                                     ->default(false)
                                     ->rules([
                                         fn (?Category $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {

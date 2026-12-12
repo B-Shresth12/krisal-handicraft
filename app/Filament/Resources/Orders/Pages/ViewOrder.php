@@ -4,9 +4,14 @@ namespace App\Filament\Resources\Orders\Pages;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\StockMovementReason;
+use App\Exceptions\InsufficientStockException;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
+use App\Models\StockMovement;
 use App\Services\StockService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -32,35 +37,17 @@ class ViewOrder extends ViewRecord
             Action::make('changeStatus')
                 ->label('Change status')
                 ->icon(Heroicon::OutlinedArrowPath)
-                ->visible(fn (Order $record): bool => ! $record->status->isFinal())
                 ->schema([
                     Select::make('status')
                         ->label('New status')
-                        ->options(fn (Order $record): array => collect($record->status->allowedTransitions())
-                            ->mapWithKeys(fn (OrderStatus $status): array => [$status->value => $status->label()])
-                            ->all())
-                        ->default(fn (Order $record): ?string => $record->status->allowedTransitions()[0]->value ?? null)
+                        ->options(OrderStatus::class)
+                        ->default(fn (Order $record): OrderStatus => $record->status)
+                        ->helperText('Cancelling returns the items to stock. Reopening a cancelled order takes them out again.')
                         ->required(),
                 ])
                 ->action(function (Order $record, array $data): void {
-                    $target = OrderStatus::from($data['status']);
-
-                    if (! $record->status->canTransitionTo($target)) {
-                        Notification::make()
-                            ->danger()
-                            ->title('That status change is not allowed')
-                            ->send();
-
-                        return;
-                    }
-
-                    $record->update(['status' => $target]);
-                    $this->record->refresh();
-
-                    Notification::make()
-                        ->success()
-                        ->title('Order status updated to '.$target->label())
-                        ->send();
+                    $status = $data['status'];
+                    $this->changeStatus($record, $status instanceof OrderStatus ? $status : OrderStatus::from($status));
                 }),
             Action::make('markPaid')
                 ->label('Mark payment paid')
@@ -102,61 +89,74 @@ class ViewOrder extends ViewRecord
                 ->label('Cancel & restock')
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
                 ->color('danger')
-                ->visible(fn (Order $record): bool => $record->status->canTransitionTo(OrderStatus::Cancelled))
+                ->visible(fn (Order $record): bool => $record->status !== OrderStatus::Cancelled)
                 ->requiresConfirmation()
                 ->modalHeading('Cancel this order and restore stock?')
-                ->modalDescription('Every item on the order will be returned to stock exactly once. This cannot be undone.')
-                ->action(function (Order $record): void {
-                    $cancelled = DB::transaction(function () use ($record): bool {
-                        /** @var Order $locked */
-                        $locked = Order::query()
-                            ->whereKey($record->getKey())
-                            ->lockForUpdate()
-                            ->firstOrFail();
-
-                        if (! $locked->status->canTransitionTo(OrderStatus::Cancelled)) {
-                            return false;
-                        }
-
-                        $locked->loadMissing('items');
-
-                        $stock = app(StockService::class);
-
-                        foreach ($locked->items as $item) {
-                            if ($item->product_id === null) {
-                                continue;
-                            }
-
-                            $product = $item->product()->first();
-
-                            if ($product === null) {
-                                continue;
-                            }
-
-                            $stock->increment($product, (int) $item->quantity, $locked);
-                        }
-
-                        $locked->update(['status' => OrderStatus::Cancelled]);
-
-                        return true;
-                    });
-
-                    if (! $cancelled) {
-                        Notification::make()
-                            ->danger()
-                            ->title('This order can no longer be cancelled')
-                            ->send();
-
-                        return;
-                    }
-
-                    $this->record->refresh();
-
-                    Notification::make()
-                        ->success()
-                        ->title('Order cancelled and stock restored')
-                        ->send();
-                }),
+                ->modalDescription('Every item on the order will be returned to stock.')
+                ->action(fn (Order $record) => $this->changeStatus($record, OrderStatus::Cancelled)),
         ];
+    }
+
+    /**
+     * Staff may set any status. Stock follows: cancelling returns the items,
+     * and reopening a cancelled order takes them out again.
+     */
+    private function changeStatus(Order $record, OrderStatus $target): void
+    {
+        try {
+            DB::transaction(function () use ($record, $target): void {
+                $order = Order::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+
+                if ($order->status === $target) {
+                    return;
+                }
+
+                if ($target === OrderStatus::Cancelled) {
+                    $this->moveStock($order, 1, StockMovementReason::OrderCancelled);
+                } elseif ($order->status === OrderStatus::Cancelled && $this->wasRestocked($order)) {
+                    $this->moveStock($order, -1, StockMovementReason::OrderPlaced);
+                }
+
+                $order->update(['status' => $target]);
+            });
+        } catch (InsufficientStockException $exception) {
+            Notification::make()
+                ->danger()
+                ->title('The order cannot be reopened')
+                ->body($exception->getMessage())
+                ->send();
+
+            return;
+        }
+
+        $this->record->refresh();
+
+        Notification::make()
+            ->success()
+            ->title('Order status updated to '.$target->label())
+            ->send();
+    }
+
+    /** Orders cancelled from the old status dropdown never gave their items back. */
+    private function wasRestocked(Order $order): bool
+    {
+        return StockMovement::query()->where('order_id', $order->getKey())->latest('id')->first()?->reason
+            === StockMovementReason::OrderCancelled;
+    }
+
+    private function moveStock(Order $order, int $sign, StockMovementReason $reason): void
+    {
+        $items = $order->items()->whereNotNull('product_id')->get();
+        $products = Product::withTrashed()->whereIn('id', $items->pluck('product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+        app(StockService::class)->adjustMany(
+            $items
+                ->filter(fn (OrderItem $item): bool => $products->has($item->product_id))
+                ->map(fn (OrderItem $item): array => [$products->get($item->product_id), $sign * (int) $item->quantity])
+                ->values()
+                ->all(),
+            $reason,
+            $order,
+        );
     }
 }

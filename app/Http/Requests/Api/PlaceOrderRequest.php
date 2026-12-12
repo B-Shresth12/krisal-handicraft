@@ -4,6 +4,8 @@ namespace App\Http\Requests\Api;
 
 use App\Enums\PaymentMethod;
 use App\Rules\KnownCountry;
+use App\Support\ClientCountry;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +47,20 @@ class PlaceOrderRequest extends FormRequest
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
 
             'couponCode' => ['nullable', 'string', 'max:100'],
-            'paymentMethod' => ['required', Rule::enum(PaymentMethod::class)->only(PaymentMethod::enabled())],
+            'paymentMethod' => [
+                'bail',
+                'required',
+                Rule::enum(PaymentMethod::class)->only(PaymentMethod::enabled()),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $country = $this->input('shippingAddress.country');
+                    $iso = is_string($country) ? ClientCountry::isoCode($country) : null;
+
+                    // An unknown country is reported by its own rule.
+                    if ($iso !== null && ! PaymentMethod::from($value)->serves($iso)) {
+                        $fail('This payment method is not available for the delivery country.');
+                    }
+                },
+            ],
             'useShippingForBilling' => ['required', 'boolean'],
 
             'shippingAddress' => ['required', 'array'],

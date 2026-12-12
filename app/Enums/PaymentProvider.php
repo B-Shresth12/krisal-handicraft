@@ -12,6 +12,7 @@ enum PaymentProvider: string implements HasColor, HasLabel
     case Esewa = 'esewa';
     case Khalti = 'khalti';
     case Stripe = 'stripe';
+    case BankTransfer = 'bank_transfer';
 
     public function label(): string
     {
@@ -26,6 +27,7 @@ enum PaymentProvider: string implements HasColor, HasLabel
             self::Esewa => 'eSewa',
             self::Khalti => 'Khalti',
             self::Stripe => 'Stripe',
+            self::BankTransfer => 'Bank transfer',
         };
     }
 
@@ -42,6 +44,7 @@ enum PaymentProvider: string implements HasColor, HasLabel
             self::Esewa => 'success',
             self::Khalti => 'info',
             self::Stripe => 'primary',
+            self::BankTransfer => 'warning',
         };
     }
 }

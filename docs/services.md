@@ -239,15 +239,15 @@ $order = DB::transaction(function () use ($payload): Order {
 ```
 
 Cancelling an order should mirror the same rules as the admin: lock the order,
-refuse when the status is already `cancelled` or `delivered`, set
+do nothing when the status is already `cancelled`, set
 `OrderStatus::Cancelled`, and call `StockService::increment()` once per item.
 
 ## Status enums
 
 - `OrderStatus`: `pending`, `processing`, `shipped`, `delivered`, `cancelled`;
-  `allowedTransitions()` defines the next statuses the admin permits.
+  staff can move an order to any of them.
 - `PaymentStatus`: `pending`, `paid`, `failed`, `refunded`.
-- `PaymentProvider`: `cod`, `fonepay`, `esewa`, `khalti`, `stripe`.
+- `PaymentProvider`: `cod`, `fonepay`, `esewa`, `khalti`, `stripe`, `bank_transfer`.
 - `StockMovementReason`: `manual`, `order_placed`, `order_cancelled`, `import`.
 
 Every enum exposes `label()` for UI text where relevant, and the order status

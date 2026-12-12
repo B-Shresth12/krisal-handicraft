@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Models\Page;
+use App\Models\StoreSetting;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,6 +47,37 @@ class PageApiTest extends TestCase
         $response = $this->getJson('/api/v1/pages/privacy')->assertJsonPath('page.title', 'Privacy');
         $this->assertStringContainsString('<h2', $response->json('page.content'));
         $this->assertStringContainsString('<strong>never</strong>', $response->json('page.content'));
+    }
+
+    public function test_a_page_with_template_placeholders_cannot_be_saved(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['is_active' => true]));
+        $page = Page::query()->where('slug', 'privacy')->sole();
+
+        foreach (['<p>At <strong>Your Company Name</strong></p>', '<ul><li><p>Email: [Your Email Address]</p></li></ul>'] as $content) {
+            Livewire::test(EditPage::class, ['record' => $page->getKey()])
+                ->fillForm(['content' => $content])
+                ->call('save')
+                ->assertHasFormErrors(['content']);
+        }
+    }
+
+    public function test_the_cleanup_migration_replaces_template_placeholders(): void
+    {
+        StoreSetting::current()->update(['brand_name' => 'Krisal Handicraft']);
+        Page::query()->where('slug', 'about')->update(['content' => '<p>Welcome to <strong>Your Company Name</strong>.</p>']);
+        Page::query()->where('slug', 'terms')->update(['content' => '<p>At Your Company Name.</p><ul><li><p>Keep</p></li></ul><p>Contact:</p><ul><li><p>Business Name: Your Company Name</p></li><li><p>Email: [Your Email Address]</p></li></ul>']);
+        Page::query()->where('slug', 'returns')->update(['content' => '<p>Contact:</p><ul><li><p>Email: [Your Email Address]</p></li><li><p>Phone: [Your Contact Number]</p></li></ul>']);
+
+        $migration = require database_path('migrations/2026_12_13_000001_add_phone_numbers_and_clean_page_placeholders.php');
+        $migration->down();
+        $migration->up();
+
+        $content = Page::query()->pluck('content', 'slug');
+        $this->assertStringStartsWith('<p>Welcome to Krisal Handicraft from Kathmandu, Nepal.</p>', $content['about']);
+        $this->assertSame('<p>At Krisal Handicraft.</p><ul><li><p>Keep</p></li></ul><p>Contact:</p><ul><li><p>Business Name: Krisal Handicraft</p></li></ul>', $content['terms']);
+        $this->assertSame('<p>Contact:</p>', $content['returns']);
     }
 
     public function test_content_is_sanitized_and_uploaded_images_get_absolute_urls(): void

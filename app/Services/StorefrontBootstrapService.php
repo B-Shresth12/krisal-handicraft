@@ -33,6 +33,8 @@ class StorefrontBootstrapService
             'store' => $static['store'],
             'currency' => $this->currency($country),
             'paymentMethods' => $static['paymentMethods'],
+            // ISO-2 code => name, for the checkout country select.
+            'countries' => config('countries'),
         ];
     }
 
@@ -115,6 +117,7 @@ class StorefrontBootstrapService
                 'contact' => [
                     'location' => (string) $settings->location,
                     'email' => (string) $settings->support_email,
+                    'phones' => array_values($settings->phone_numbers ?? []),
                     'socialLinks' => [
                         'instagram' => (string) $settings->instagram_url,
                         'facebook' => (string) $settings->facebook_url,
@@ -126,6 +129,7 @@ class StorefrontBootstrapService
                     'id' => $method->value,
                     'name' => $method->label(),
                     'description' => $method->description(),
+                    'region' => $method->region(),
                 ],
                 PaymentMethod::enabled(),
             ),

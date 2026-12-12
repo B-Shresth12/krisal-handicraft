@@ -54,10 +54,10 @@ One line per decision, in roughly the order they were made.
 - Customers have no password; guest buyers become customer rows keyed by a lowercased email.
 - Order references come from a per-year `order_counters` row locked with `lockForUpdate` inside a transaction and formatted `KRISAL-YYYY-#####`.
 - Order amounts are immutable snapshots stored in both currencies (`orders.exchange_rate` is only kept for orders placed before 2026-12-08); the admin never recalculates totals.
-- Status transitions are pending → processing/cancelled, processing → shipped/cancelled, shipped → delivered; delivered and cancelled are final.
+- Staff may set any order status from any other (2026-12-13, owner decision; replaces the earlier one-way transitions). Cancelling restocks the items; reopening a cancelled order takes them out again and is refused when stock is short. Customer self-service cancellation is still limited to pending orders.
 - The order resource has no create or edit page because orders are created by the future manual API, not by staff.
 - Marking a payment paid updates the latest payment row or creates one for the order total.
-- Cancel & restock locks the order, refuses any transition that is no longer allowed, and restores each item exactly once with an `order_cancelled` movement.
+- Cancel & restock is a shortcut for setting the status to cancelled: it locks the order and restores each item once with an `order_cancelled` movement.
 - Customer lifetime spend is the sum of `total_usd` over non-cancelled orders, eager-loaded with `withSum` to avoid N+1 queries.
 - Payments store only non-sensitive gateway response payloads; no card number or CVV is ever stored.
 - `StockService` writes exactly one movement per call and suppresses the product observer to avoid duplicate rows.
@@ -209,3 +209,9 @@ One line per decision, in roughly the order they were made.
 - KH-17: product search escapes `%`, `_` and `!` and uses `ESCAPE '!'` so wildcards are literal on both MySQL and SQLite.
 - KH-24: quote/cart totals exclude lines that have issues; the lines stay listed in `items` and `issues`.
 - KH-23: (superseded 2026-12-08) the NPR drift warning was removed along with conversion.
+
+## QA fixes (2026-12-13)
+
+- KH-01: delivery is worldwide. `PaymentMethod::region()` ties cash on delivery to Nepal and bank transfer (arranged by email after confirmation, no gateway) to every other country; `POST /orders` rejects a mismatch with 422 on `paymentMethod`.
+- KH-02/KH-03: migration `2026_12_13_000001` removes the template placeholders from `pages` and adds `store_settings.phone_numbers`. The storefront renders contact details from Store settings, so page texts should not repeat them.
+- KH-05: `/categories?featured=1` skips categories without an active product.

@@ -221,48 +221,6 @@ class AdminCatalogCrudTest extends TestCase
         $this->assertDatabaseHas('product_colors', ['id' => $second->id]);
     }
 
-    public function test_product_can_be_duplicated_with_its_children(): void
-    {
-        $category = Category::factory()->create();
-        $collection = Collection::factory()->create();
-
-        $product = Product::factory()->for($category)->create([
-            'name' => 'Moon Bowl',
-            'slug' => 'moon-bowl',
-            'public_id' => '9876543210',
-            'is_active' => true,
-            'rating' => 4.8,
-            'review_count' => 12,
-            'sort_order' => 4,
-        ]);
-
-        $product->images()->create(['path' => 'catalog/moon.jpg', 'alt_text' => 'Moon', 'sort_order' => 1]);
-        $product->colors()->create(['name' => 'Silver', 'hex' => '#C0C0C0', 'sort_order' => 1]);
-        $product->sizes()->create(['label' => 'Large', 'sort_order' => 1]);
-        $product->specifications()->create(['label' => 'Origin', 'value' => 'Nepal', 'sort_order' => 1]);
-        $product->collections()->attach($collection);
-
-        Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
-            ->callAction('replicate')
-            ->assertHasNoActionErrors();
-
-        $copy = Product::where('name', 'Moon Bowl (Copy)')->firstOrFail();
-        $copy->load(['images', 'colors', 'sizes', 'specifications', 'collections']);
-
-        $this->assertFalse($copy->is_active);
-        $this->assertNotSame($product->slug, $copy->slug);
-        $this->assertNotSame($product->public_id, $copy->public_id);
-        $this->assertEquals(0, $copy->rating);
-        $this->assertSame(0, $copy->review_count);
-        $this->assertSame(5, $copy->sort_order);
-        $this->assertCount(1, $copy->images);
-        $this->assertSame($product->images()->first()->path, $copy->images->first()->path);
-        $this->assertCount(1, $copy->colors);
-        $this->assertCount(1, $copy->sizes);
-        $this->assertCount(1, $copy->specifications);
-        $this->assertTrue($copy->collections->contains($collection));
-    }
-
     public function test_marketplace_reference_columns_are_gone(): void
     {
         foreach ([

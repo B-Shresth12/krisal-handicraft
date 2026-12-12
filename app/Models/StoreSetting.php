@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
     'tagline',
     'location',
     'support_email',
+    'phone_numbers',
     'instagram_url',
     'facebook_url',
     'hero_kicker',
@@ -48,6 +49,7 @@ class StoreSetting extends Model
     {
         return [
             'promo_announcement_date' => 'date',
+            'phone_numbers' => 'array',
             'about_story_paragraphs' => 'array',
             'metric_rating' => 'decimal:1',
             'metric_review_count' => 'integer',

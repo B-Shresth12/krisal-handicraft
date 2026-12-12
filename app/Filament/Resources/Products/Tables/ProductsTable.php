@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Products\Tables;
 
 use App\Enums\Currency;
 use App\Enums\StockStatus;
-use App\Filament\Resources\Products\Actions\DuplicateProductAction;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\Category;
@@ -179,7 +178,6 @@ class ProductsTable
                 ->recordActions([
                     ActionGroup::make([
                         EditAction::make(),
-                        DuplicateProductAction::make(),
                         DeleteAction::make(),
                         RestoreAction::make(),
                         ForceDeleteAction::make(),

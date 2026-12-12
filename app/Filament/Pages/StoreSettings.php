@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -76,6 +77,13 @@ class StoreSettings extends Page
                                     ->maxLength(255)
                                     ->prefixIcon(Heroicon::OutlinedEnvelope)
                                     ->placeholder('support@krisalhandicraft.com'),
+                                TagsInput::make('phone_numbers')
+                                    ->label('Phone numbers')
+                                    ->placeholder('Type a number and press Enter')
+                                    ->helperText('Shown in the footer, on Contact Us and below every policy. Include the country code, e.g. +977 98XXXXXXXX.')
+                                    ->nestedRecursiveRules(['regex:/^\+?[0-9][0-9 ()-]{5,24}$/'])
+                                    ->validationMessages(['*.regex' => 'Use digits, spaces, dashes and an optional leading + only.'])
+                                    ->columnSpanFull(),
                                 FileUpload::make('logo_path')
                                     ->label('Logo')
                                     ->image()

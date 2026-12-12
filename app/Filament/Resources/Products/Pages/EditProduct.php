@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Products\Pages;
 
-use App\Filament\Resources\Products\Actions\DuplicateProductAction;
 use App\Filament\Resources\Products\ProductResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -16,7 +15,6 @@ class EditProduct extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DuplicateProductAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),
             RestoreAction::make(),

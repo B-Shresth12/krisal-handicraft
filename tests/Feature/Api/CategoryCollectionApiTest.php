@@ -15,11 +15,14 @@ class CategoryCollectionApiTest extends TestCase
 
     public function test_featured_filter_returns_only_featured_categories(): void
     {
-        Category::factory()->create(['slug' => 'bowls', 'is_featured' => true]);
+        $bowls = Category::factory()->create(['slug' => 'bowls', 'is_featured' => true]);
+        Product::factory()->for($bowls)->create(['is_active' => true]);
+        $empty = Category::factory()->create(['slug' => 'karma', 'is_featured' => true]);
+        Product::factory()->for($empty)->create(['is_active' => false]);
         Category::factory()->create(['slug' => 'gongs']);
         Category::factory()->create(['slug' => 'hidden', 'is_featured' => true, 'is_active' => false]);
 
-        $this->getJson('/api/v1/categories')->assertOk()->assertJsonCount(3, 'categories');
+        $this->getJson('/api/v1/categories')->assertOk()->assertJsonCount(4, 'categories');
 
         $featured = $this->getJson('/api/v1/categories?featured=1')->assertOk();
 

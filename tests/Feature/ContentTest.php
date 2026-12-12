@@ -40,9 +40,17 @@ class ContentTest extends TestCase
                 'tagline' => 'Handmade in the Himalayas',
                 'location' => 'Kathmandu, Nepal',
                 'support_email' => 'support@example.com',
+                'phone_numbers' => ['+977 9841000000', '01-4123456'],
             ])
             ->call('save')
             ->assertHasNoFormErrors();
+
+        $this->getJson('/api/v1/bootstrap')->assertJsonPath('store.contact.phones', ['+977 9841000000', '01-4123456']);
+
+        Livewire::test(StoreSettings::class)
+            ->fillForm(['phone_numbers' => ['call me']])
+            ->call('save')
+            ->assertHasFormErrors();
 
         Livewire::test(StoreSettings::class)
             ->fillForm([
