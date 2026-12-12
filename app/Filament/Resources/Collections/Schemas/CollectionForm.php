@@ -49,6 +49,9 @@ class CollectionForm
                                     ->disk('public')
                                     ->directory('catalog')
                                     ->maxSize(8192)
+                                    ->imageResizeTargetWidth(1600)
+                                    ->imageResizeMode('contain')
+                                    ->imageResizeUpscale(false)
                                     ->helperText('Used on the collection card and header.')
                                     ->columnSpanFull(),
                             ]),

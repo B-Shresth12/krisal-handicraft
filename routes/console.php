@@ -4,13 +4,8 @@ use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Review;
 use App\Support\CatalogCache;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // Guest carts idle for more than 30 days are deleted (customer carts are kept).
 Artisan::command('carts:prune', function () {

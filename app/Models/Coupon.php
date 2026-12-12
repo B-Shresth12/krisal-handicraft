@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\CouponType;
 use Database\Factories\CouponFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -119,10 +118,5 @@ class Coupon extends Model
             $this->isExhausted() => 'exhausted',
             default => 'active',
         };
-    }
-
-    public function scopeActive(Builder $query): Builder
-    {
-        return $query->where('is_active', true);
     }
 }

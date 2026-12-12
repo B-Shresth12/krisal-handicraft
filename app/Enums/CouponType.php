@@ -16,9 +16,4 @@ enum CouponType: string implements HasLabel
             self::Fixed => 'Fixed amount',
         };
     }
-
-    public function isCurrencyBased(): bool
-    {
-        return $this === self::Fixed;
-    }
 }

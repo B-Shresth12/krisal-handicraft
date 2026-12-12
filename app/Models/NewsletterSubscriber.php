@@ -6,7 +6,6 @@ use App\Enums\SubscriberSource;
 use App\Enums\SubscriberStatus;
 use Database\Factories\NewsletterSubscriberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -53,10 +52,5 @@ class NewsletterSubscriber extends Model
     public static function unsubscribeToken(string $email): string
     {
         return hash_hmac('sha256', mb_strtolower(trim($email)), (string) config('app.key'));
-    }
-
-    public function scopeSubscribed(Builder $query): Builder
-    {
-        return $query->where('status', SubscriberStatus::Subscribed->value);
     }
 }

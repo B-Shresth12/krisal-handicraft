@@ -22,13 +22,4 @@ enum Currency: string
             self::Npr => 'Rs.',
         };
     }
-
-    public function decimalPlaces(): int
-    {
-        return match ($this) {
-            self::Usd => 2,
-            // The storefront displays NPR as whole rupees.
-            self::Npr => 0,
-        };
-    }
 }
