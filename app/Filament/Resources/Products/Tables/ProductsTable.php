@@ -43,7 +43,7 @@ class ProductsTable
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                     'category:id,name',
                     'primaryImage:id,product_id,path',
-                ]))
+                ])->withCount('sizes'))
                 ->columns([
                     ImageColumn::make('primaryImage.path')
                         ->label('')
@@ -75,7 +75,8 @@ class ProductsTable
                         ->label('Stock')
                         ->type('number')
                         ->rules(['required', 'integer', 'min:0'])
-                        ->disabled(fn (Product $record): bool => $record->trashed())
+                        // A product with sizes is stocked per size (edit the product).
+                        ->disabled(fn (Product $record): bool => $record->trashed() || $record->sizes_count > 0)
                         ->sortable(),
                     TextColumn::make('stock_status')
                         ->label('Status')

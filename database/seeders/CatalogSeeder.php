@@ -122,7 +122,7 @@ class CatalogSeeder extends Seeder
 
             $this->syncImages($product, $row['images']);
             $this->syncColors($product, $row['colors']);
-            $this->syncSizes($product, $row['sizes']);
+            $this->syncSizes($product, $row['sizes'], (int) $row['stock_quantity']);
             $this->syncSpecifications($product, $row['specifications']);
         }
     }
@@ -168,9 +168,13 @@ class CatalogSeeder extends Seeder
     }
 
     /**
+     * Seed rows have one price and stock per product: every size gets the
+     * product's prices and the first size holds all of its stock, so the
+     * product totals (Product::syncFromSizes) stay the same.
+     *
      * @param  array<int, string>  $sizes
      */
-    private function syncSizes(Product $product, array $sizes): void
+    private function syncSizes(Product $product, array $sizes, int $stock): void
     {
         $labels = [];
 
@@ -179,7 +183,12 @@ class CatalogSeeder extends Seeder
 
             $product->sizes()->updateOrCreate(
                 ['label' => $label],
-                ['sort_order' => $sortOrder],
+                [
+                    'sort_order' => $sortOrder,
+                    'price' => $product->price,
+                    'price_npr' => $product->price_npr,
+                    'stock_quantity' => $sortOrder === 0 ? $stock : 0,
+                ],
             );
         }
 

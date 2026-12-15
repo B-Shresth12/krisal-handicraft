@@ -269,6 +269,32 @@ class CommerceTest extends TestCase
         $this->assertSame(-6, StockMovement::latest('id')->first()->delta);
     }
 
+    public function test_inventory_adjusts_the_chosen_size_of_a_product_with_sizes(): void
+    {
+        $product = Product::factory()->create();
+        $product->sizes()->createMany([
+            ['label' => 'Small', 'price' => 10, 'price_npr' => 1350, 'stock_quantity' => 4, 'sort_order' => 1],
+            ['label' => 'Large', 'price' => 20, 'price_npr' => 2700, 'stock_quantity' => 1, 'sort_order' => 2],
+        ]);
+        $large = $product->sizes()->where('label', 'Large')->sole();
+
+        Livewire::test(Inventory::class)
+            ->callTableAction('adjustStock', $product, ['size_id' => $large->id, 'mode' => 'set', 'quantity' => 6])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(6, $large->fresh()->stock_quantity);
+        $this->assertSame(10, $product->fresh()->stock_quantity);
+        $this->assertSame([$large->id, 5, 6], [
+            StockMovement::latest('id')->first()->product_size_id,
+            StockMovement::latest('id')->first()->delta,
+            StockMovement::latest('id')->first()->quantity_after,
+        ]);
+
+        Livewire::test(Inventory::class)
+            ->callTableAction('adjustStock', $product, ['mode' => 'add', 'quantity' => 1])
+            ->assertHasTableActionErrors(['size_id']);
+    }
+
     public function test_customer_lifetime_spend_excludes_cancelled_orders(): void
     {
         $customer = Customer::factory()->create();

@@ -33,7 +33,7 @@ class ProductCatalogService
             'category:id,slug,name',
             'images' => fn ($images) => $images->select(['id', 'product_id', 'path', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
             'colors' => fn ($colors) => $colors->select(['id', 'product_id', 'name', 'hex', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
-            'sizes' => fn ($sizes) => $sizes->select(['id', 'product_id', 'label', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
+            'sizes' => fn ($sizes) => $sizes->select(['id', 'product_id', 'label', 'price', 'price_npr', 'stock_quantity', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
             'specifications' => fn ($specs) => $specs->select(['id', 'product_id', 'label', 'value', 'sort_order'])->orderBy('product_id')->orderBy('sort_order')->orderBy('id'),
             'collections' => fn ($collections) => $collections
                 ->select(['collections.id', 'collections.slug'])

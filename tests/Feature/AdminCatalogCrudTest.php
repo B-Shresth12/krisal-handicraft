@@ -135,7 +135,7 @@ class AdminCatalogCrudTest extends TestCase
                     ['name' => 'Antique Bronze', 'hex' => '#A87C4F'],
                 ],
                 'sizes' => [
-                    ['label' => 'Medium (7 inch)'],
+                    ['label' => 'Medium (7 inch)', 'price' => 249.99, 'price_npr' => 33750, 'stock_quantity' => 4],
                 ],
                 'specifications' => [
                     ['label' => 'Origin', 'value' => 'Kathmandu, Nepal'],

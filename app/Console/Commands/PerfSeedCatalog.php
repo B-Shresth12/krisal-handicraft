@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\GuardsPerfDatabase;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -137,7 +138,8 @@ class PerfSeedCatalog extends Command
             }
 
             foreach (['Small', 'Large'] as $n => $label) {
-                $sizes[] = ['product_id' => $id, 'label' => $label, 'sort_order' => $n + 1, 'created_at' => $now, 'updated_at' => $now];
+                // Prices and stock are copied from the product below, after the insert.
+                $sizes[] = ['product_id' => $id, 'label' => $label, 'price' => 0, 'price_npr' => 0, 'stock_quantity' => 0, 'sort_order' => $n + 1, 'created_at' => $now, 'updated_at' => $now];
             }
 
             $first = $id % count($collectionIds);
@@ -169,6 +171,12 @@ class PerfSeedCatalog extends Command
                 DB::table($table)->insert($chunk);
             }
         }
+
+        // Each size sells at the product's price; the first size holds all its stock, so the product's totals still match.
+        $product = fn (string $column): Expression => DB::raw("(select {$column} from products where products.id = product_sizes.product_id)");
+        $perfSizes = fn () => DB::table('product_sizes')->whereIn('product_id', DB::table('products')->where('public_id', 'like', 'perf-%')->select('id'));
+        $perfSizes()->update(['price' => $product('price'), 'price_npr' => $product('price_npr')]);
+        $perfSizes()->where('label', 'Small')->update(['stock_quantity' => $product('stock_quantity')]);
     }
 
     private function insertOrders(int $orders, int $products, float $rate, mixed $now): void

@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Http\Resources\Api\ProductResource;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Support\ClientCurrency;
 use Illuminate\Support\Collection;
 
@@ -85,14 +86,16 @@ class OrderPricingService
                 $issues[] = $this->issue($line, $issue['code'], $issue['message'], null);
             }
 
-            $stockIssue = $this->stockIssue($product, $quantity);
+            // A product with sizes is priced and stocked per size.
+            $variant = $product->variant($size) ?? $product;
+            $stockIssue = $this->stockIssue($variant, $quantity);
 
             if ($stockIssue !== null) {
                 $issues[] = $this->issue($line, $stockIssue['code'], $stockIssue['message'], $stockIssue['available']);
             }
 
-            $price = round((float) $product->price, 2);
-            $priceNpr = (int) $product->price_npr;
+            $price = round((float) $variant->price, 2);
+            $priceNpr = (int) $variant->price_npr;
             $lineTotal = round($price * $quantity, 2);
 
             $items[] = [
@@ -185,12 +188,12 @@ class OrderPricingService
     {
         $issues = [];
 
-        // Several lines (colours/sizes) of one product share its stock.
+        // Lines that differ only by colour share their size's (or product's) stock.
         $requested = [];
+        $stockKey = fn (array $line): string => ($line['productId'] ?? '')."\0".mb_strtolower(trim((string) ($line['size'] ?? '')));
 
         foreach ($lines as $line) {
-            $id = (string) ($line['productId'] ?? '');
-            $requested[$id] = ($requested[$id] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
+            $requested[$stockKey($line)] = ($requested[$stockKey($line)] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
         }
 
         foreach ($lines as $line) {
@@ -202,13 +205,13 @@ class OrderPricingService
                 continue;
             }
 
-            $quantity = max(1, (int) ($line['quantity'] ?? 1));
+            $size = trim((string) ($line['size'] ?? ''));
 
-            foreach ($this->optionIssues($product, trim((string) ($line['color'] ?? '')), trim((string) ($line['size'] ?? ''))) as $issue) {
+            foreach ($this->optionIssues($product, trim((string) ($line['color'] ?? '')), $size) as $issue) {
                 $issues[] = $this->issue($line, $issue['code'], $issue['message'], null);
             }
 
-            $stockIssue = $this->stockIssue($product, max($quantity, $requested[(string) $line['productId']]));
+            $stockIssue = $this->stockIssue($product->variant($size) ?? $product, $requested[$stockKey($line)]);
 
             if ($stockIssue !== null) {
                 $issues[] = $this->issue($line, $stockIssue['code'], $stockIssue['message'], $stockIssue['available']);
@@ -286,9 +289,9 @@ class OrderPricingService
     /**
      * @return array{code: string, message: string, available: int}|null
      */
-    public function stockIssue(Product $product, int $quantity): ?array
+    public function stockIssue(Product|ProductSize $item, int $quantity): ?array
     {
-        $available = (int) $product->stock_quantity;
+        $available = (int) $item->stock_quantity;
 
         if ($available <= 0) {
             return [

@@ -91,7 +91,11 @@ class ProductForm
                                     ->icon(Heroicon::OutlinedBanknotes)
                                     ->columns(2)
                                     ->schema([
-                                        ...MoneyFields::make('price', 'Price', required: true),
+                                        // With sizes, the product shows its lowest size price and total size stock.
+                                        ...array_map(
+                                            fn (TextInput $field): TextInput => $field->visible(fn (Get $get): bool => blank($get('sizes'))),
+                                            MoneyFields::make('price', 'Price', required: true),
+                                        ),
                                         ...MoneyFields::make('compare_at_price', 'Compare-at price', compareTo: 'price'),
                                         TextInput::make('stock_quantity')
                                             ->label('Stock quantity')
@@ -101,7 +105,36 @@ class ProductForm
                                             ->minValue(0)
                                             ->default(0)
                                             ->prefixIcon(Heroicon::OutlinedArchiveBox)
+                                            ->visible(fn (Get $get): bool => blank($get('sizes')))
                                             ->helperText('The in stock, low stock and out of stock status is derived from this.'),
+                                        Section::make('Sizes')
+                                            ->description('Each size is sold at its own price and has its own stock. With sizes, the product price and stock above are replaced by the lowest size price and the total stock.')
+                                            ->columnSpanFull()
+                                            ->schema([
+                                                Repeater::make('sizes')
+                                                    ->relationship()
+                                                    ->orderColumn('sort_order')
+                                                    ->columns(2)
+                                                    ->defaultItems(0)
+                                                    ->live()
+                                                    ->addActionLabel('Add size')
+                                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
+                                                    ->schema([
+                                                        TextInput::make('label')
+                                                            ->required()
+                                                            ->distinct()
+                                                            ->maxLength(255),
+                                                        TextInput::make('stock_quantity')
+                                                            ->label('Stock quantity')
+                                                            ->numeric()
+                                                            ->integer()
+                                                            ->required()
+                                                            ->minValue(0)
+                                                            ->default(0)
+                                                            ->prefixIcon(Heroicon::OutlinedArchiveBox),
+                                                        ...MoneyFields::make('price', 'Price', required: true),
+                                                    ]),
+                                            ]),
                                     ]),
 
                                 Tab::make('Media & options')
@@ -162,21 +195,6 @@ class ProductForm
                                                             ->label('Colour')
                                                             ->format('hex')
                                                             ->required(),
-                                                    ]),
-                                            ]),
-                                        Section::make('Sizes')
-                                            ->schema([
-                                                Repeater::make('sizes')
-                                                    ->relationship()
-                                                    ->orderColumn('sort_order')
-                                                    ->defaultItems(0)
-                                                    ->addActionLabel('Add size')
-                                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                                                    ->schema([
-                                                        TextInput::make('label')
-                                                            ->required()
-                                                            ->distinct()
-                                                            ->maxLength(255),
                                                     ]),
                                             ]),
                                         Section::make('Specifications')

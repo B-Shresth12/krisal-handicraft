@@ -52,6 +52,16 @@ class Product extends Model
         return sprintf('kh-%05d', $highest + 1);
     }
 
+    protected static function booted(): void
+    {
+        // The admin hides the product price once sizes are added; the sizes
+        // saved right after set it (syncFromSizes).
+        static::creating(function (Product $product): void {
+            $product->price ??= 0;
+            $product->price_npr ??= 0;
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -126,18 +136,44 @@ class Product extends Model
     }
 
     /**
+     * The size a cart line refers to (matched like the option check, case
+     * insensitive), or null for a product without sizes or an unknown size.
+     */
+    public function variant(string $size): ?ProductSize
+    {
+        $size = mb_strtolower(trim($size));
+
+        return $this->sizes->first(fn (ProductSize $option): bool => mb_strtolower((string) $option->label) === $size);
+    }
+
+    /**
+     * A product with sizes shows its lowest size price and its summed stock,
+     * so listings, price filters and low-stock badges keep reading the
+     * product columns. Written without model events: stock movements are
+     * logged per size.
+     */
+    public static function syncFromSizes(int $productId): void
+    {
+        $totals = ProductSize::query()->where('product_id', $productId)->toBase()
+            ->selectRaw('count(*) as sizes, min(price) as price, min(price_npr) as price_npr, sum(stock_quantity) as stock')
+            ->first();
+
+        if ((int) $totals->sizes === 0) {
+            return;
+        }
+
+        static::withTrashed()->whereKey($productId)->update([
+            'price' => $totals->price,
+            'price_npr' => $totals->price_npr,
+            'stock_quantity' => (int) $totals->stock,
+        ]);
+    }
+
+    /**
      * The stock status is derived from the quantity so it cannot drift.
      */
     protected function stockStatus(): Attribute
     {
-        return Attribute::get(function (): StockStatus {
-            $threshold = (int) config('shop.low_stock_threshold', 2);
-
-            return match (true) {
-                $this->stock_quantity <= 0 => StockStatus::OutOfStock,
-                $this->stock_quantity <= $threshold => StockStatus::LowStock,
-                default => StockStatus::InStock,
-            };
-        });
+        return Attribute::get(fn (): StockStatus => StockStatus::forQuantity((int) $this->stock_quantity));
     }
 }

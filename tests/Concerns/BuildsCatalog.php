@@ -48,8 +48,8 @@ trait BuildsCatalog
                 ['name' => 'Gold', 'hex' => '#D49A56', 'sort_order' => 2],
             ]);
             $product->sizes()->createMany([
-                ['label' => 'Small', 'sort_order' => 1],
-                ['label' => 'Large', 'sort_order' => 2],
+                ['label' => 'Small', 'price' => $product->price, 'price_npr' => $product->price_npr, 'stock_quantity' => 25, 'sort_order' => 1],
+                ['label' => 'Large', 'price' => $product->price, 'price_npr' => $product->price_npr, 'stock_quantity' => 25, 'sort_order' => 2],
             ]);
             $product->specifications()->createMany([
                 ['label' => 'Origin', 'value' => 'Kathmandu', 'sort_order' => 1],

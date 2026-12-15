@@ -47,7 +47,9 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
   "description": "Hand-hammered by Nepalese master artisans ...",
   "specifications": { "Origin": "Kathmandu, Nepal" },
   "colors": [{ "name": "Full Moon Bronze Patina", "hex": "#A87C4F" }],
-  "sizes": ["Complete 7-Bowl Set (4–9 inch)"],
+  "sizes": [
+    { "label": "Complete 7-Bowl Set (4–9 inch)", "price": 902.99, "stockStatus": "in_stock", "stockCount": 5 }
+  ],
   "stockStatus": "in_stock",
   "stockCount": 5,
   "isBestseller": true,
@@ -57,6 +59,8 @@ Used by every endpoint that returns products (`App\Http\Resources\Api\ProductRes
 ```
 
 `price` is in `currency` (a visitor in Nepal gets `"price": 121904, "currency": "NPR"`). `image` is `""` when there are no images. `stockStatus` is `in_stock | low_stock | out_of_stock`.
+
+Each size is a variant with its own `price` (same currency) and stock. A product with sizes is priced and stocked per size: the product's `price` is the lowest size price, its `stockCount` the total of its sizes, and a cart line, quote or order is priced and stock-checked at the line's `size`. Lines that differ only by colour share their size's stock. A product without sizes (`"sizes": []`) uses its own `price` and stock.
 
 ## Catalog
 

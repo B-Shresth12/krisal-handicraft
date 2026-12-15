@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\StockMovementReason;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Review;
 use App\Services\StockService;
 use App\Support\CatalogCache;
@@ -35,15 +36,14 @@ class PurgeQaData extends Command
         $contact = fn (): Builder => DB::table('contact_messages')
             ->where('name', 'like', 'QA-TEST%')->orWhere('email', 'like', 'qa-test%');
 
-        // Net stock each real product lost to test orders (placed minus restocked).
+        // Net stock each real product (or size) lost to test orders (placed minus restocked).
         $restock = DB::table('stock_movements')
             ->whereIn('order_id', $orderIds)
             ->whereNotIn('product_id', $products()->select('id'))
-            ->groupBy('product_id')
-            ->selectRaw('product_id, -sum(delta) as qty')
-            ->pluck('qty', 'product_id')
-            ->map(fn ($qty): int => (int) $qty)
-            ->filter();
+            ->groupBy('product_id', 'product_size_id')
+            ->selectRaw('product_id, product_size_id, -sum(delta) as qty')
+            ->get()
+            ->filter(fn ($row): bool => (int) $row->qty !== 0);
 
         $this->line('Orders:     '.DB::table('orders')->whereIn('id', $orderIds)->pluck('reference')->implode(', '));
         $this->line('Customers:  '.$customers()->count());
@@ -51,8 +51,8 @@ class PurgeQaData extends Command
         $this->line('Reviews:    '.$reviews()->count());
         $this->line('Newsletter: '.$newsletter()->count());
         $this->line('Contact:    '.$contact()->count());
-        foreach ($restock as $productId => $qty) {
-            $this->line(sprintf('Restock product #%d by %+d', $productId, $qty));
+        foreach ($restock as $row) {
+            $this->line(sprintf('Restock product #%d%s by %+d', $row->product_id, $row->product_size_id ? " size #{$row->product_size_id}" : '', $row->qty));
         }
 
         if (! $this->option('force')) {
@@ -62,8 +62,15 @@ class PurgeQaData extends Command
         }
 
         DB::transaction(function () use ($stock, $restock, $orderIds, $customers, $products, $reviews, $newsletter, $contact): void {
-            foreach ($restock as $productId => $qty) {
-                $stock->adjust(Product::withTrashed()->findOrFail($productId), $qty, StockMovementReason::Manual, 'Reversed QA-TEST orders (shop:purge-qa-data)');
+            foreach ($restock as $row) {
+                $size = $row->product_size_id ? ProductSize::query()->find($row->product_size_id) : null;
+
+                // A deleted size has no stock left to restore.
+                if ($row->product_size_id && $size === null) {
+                    continue;
+                }
+
+                $stock->adjust(Product::withTrashed()->findOrFail($row->product_id), (int) $row->qty, StockMovementReason::Manual, 'Reversed QA-TEST orders (shop:purge-qa-data)', size: $size);
             }
 
             $reviews()->get()->each->delete(); // model delete re-syncs product ratings

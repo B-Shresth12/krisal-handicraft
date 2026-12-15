@@ -29,6 +29,7 @@ class LowStockProducts extends TableWidget
             ->query(
                 Product::query()
                     ->with('category:id,name')
+                    ->withCount('sizes')
                     // Same definition as the Products navigation badge and the stats card.
                     ->where('is_active', true)
                     ->where('stock_quantity', '<=', $threshold)
@@ -49,7 +50,9 @@ class LowStockProducts extends TableWidget
                 TextInputColumn::make('stock_quantity')
                     ->label('Stock')
                     ->type('number')
-                    ->rules(['required', 'integer', 'min:0']),
+                    ->rules(['required', 'integer', 'min:0'])
+                    // A product with sizes is stocked per size (edit the product).
+                    ->disabled(fn (Product $record): bool => $record->sizes_count > 0),
                 TextColumn::make('stock_status')
                     ->label('Status')
                     ->badge()

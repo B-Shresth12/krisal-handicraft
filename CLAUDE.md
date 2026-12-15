@@ -51,6 +51,7 @@ Check before finishing: `php artisan migrate` → `vendor/bin/pint` → `compose
 - Money: USD amount plus optional whole-rupee NPR override; effective NPR = override, else converted. Use the `effective_*_npr` accessors. See `docs/currency.md`.
 - Services to reuse rather than reimplement: `CurrencyConverter`, `OrderReferenceGenerator` (call inside the order-creating transaction), `StockService`, `OrderPricingService` — contracts in `docs/services.md`.
 - `ProductObserver` logs manual stock edits as `StockMovement`s.
+- Sizes are the sellable variants (own `price`, `price_npr`, `stock_quantity`). A product with sizes is priced and stocked per size, and its own price/stock columns are derived (lowest price, summed stock) by `Product::syncFromSizes`; never edit them directly. `Product::variant($size)` resolves a cart line's size; a product without sizes uses its own columns. `ProductSize` logs manual size stock edits.
 - `Model::preventLazyLoading()` is on outside production: every list/view/API path must eager-load what it shows.
 
 ### Data

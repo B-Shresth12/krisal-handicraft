@@ -76,7 +76,7 @@ class ProductApiTest extends TestCase
             ['name' => 'Full Moon Bronze Patina', 'hex' => '#A87C4F', 'sort_order' => 0],
         ]);
 
-        $product->sizes()->create(['label' => 'Complete 7-Bowl Set', 'sort_order' => 0]);
+        $product->sizes()->create(['label' => 'Complete 7-Bowl Set', 'price' => $product->price, 'price_npr' => $product->price_npr, 'stock_quantity' => $product->stock_quantity, 'sort_order' => 0]);
 
         $product->specifications()->createMany([
             ['label' => 'Origin', 'value' => 'Kathmandu, Nepal', 'sort_order' => 0],
@@ -125,7 +125,7 @@ class ProductApiTest extends TestCase
         ], $payload['images']);
         $this->assertSame(['Origin' => 'Kathmandu, Nepal', 'Tuning' => 'Tuned CDEFGAB'], $payload['specifications']);
         $this->assertSame([['name' => 'Full Moon Bronze Patina', 'hex' => '#A87C4F']], $payload['colors']);
-        $this->assertSame(['Complete 7-Bowl Set'], $payload['sizes']);
+        $this->assertSame([['label' => 'Complete 7-Bowl Set', 'price' => 902.99, 'stockStatus' => 'in_stock', 'stockCount' => 5]], $payload['sizes']);
         $this->assertSame('in_stock', $payload['stockStatus']);
         $this->assertSame(5, $payload['stockCount']);
         $this->assertTrue($payload['isBestseller']);

@@ -8,9 +8,7 @@ use App\Enums\StockMovementReason;
 use App\Exceptions\InsufficientStockException;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Payment;
-use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\StockService;
 use Filament\Actions\Action;
@@ -146,17 +144,7 @@ class ViewOrder extends ViewRecord
 
     private function moveStock(Order $order, int $sign, StockMovementReason $reason): void
     {
-        $items = $order->items()->whereNotNull('product_id')->get();
-        $products = Product::withTrashed()->whereIn('id', $items->pluck('product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-
-        app(StockService::class)->adjustMany(
-            $items
-                ->filter(fn (OrderItem $item): bool => $products->has($item->product_id))
-                ->map(fn (OrderItem $item): array => [$products->get($item->product_id), $sign * (int) $item->quantity])
-                ->values()
-                ->all(),
-            $reason,
-            $order,
-        );
+        $stock = app(StockService::class);
+        $stock->adjustMany($stock->orderLines($order, $sign), $reason, $order);
     }
 }

@@ -29,7 +29,7 @@ class CatalogTest extends TestCase
         $product->collections()->attach($collection);
         $product->images()->create(['path' => 'catalog/test.jpg', 'sort_order' => 0]);
         $product->colors()->create(['name' => 'Bronze', 'hex' => '#A87C4F', 'sort_order' => 0]);
-        $product->sizes()->create(['label' => 'Medium', 'sort_order' => 0]);
+        $product->sizes()->create(['label' => 'Medium', 'price' => $product->price, 'price_npr' => $product->price_npr, 'stock_quantity' => $product->stock_quantity, 'sort_order' => 0]);
         $product->specifications()->create(['label' => 'Origin', 'value' => 'Nepal', 'sort_order' => 0]);
 
         $this->assertTrue($product->category->is($category));

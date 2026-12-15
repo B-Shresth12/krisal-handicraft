@@ -176,10 +176,12 @@ class PlaceOrderService
         foreach ($quote['items'] as $item) {
             /** @var Product $product */
             $product = $available->get($item['productId']);
+            $size = $product->variant($item['size']);
 
             $itemRows[] = [
                 'order_id' => $order->getKey(),
                 'product_id' => $product->getKey(),
+                'product_size_id' => $size?->getKey(),
                 'product_public_id' => $item['productId'],
                 'product_name' => $item['product']['name'],
                 'color_name' => $item['color'] !== '' ? $item['color'] : null,
@@ -193,7 +195,7 @@ class PlaceOrderService
                 'updated_at' => $now,
             ];
 
-            $stockLines[] = [$product, -abs((int) $item['quantity'])];
+            $stockLines[] = [$product, -abs((int) $item['quantity']), $size];
         }
 
         // One INSERT and one guarded stock UPDATE, whatever the line count.

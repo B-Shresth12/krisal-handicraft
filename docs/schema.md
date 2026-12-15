@@ -13,7 +13,7 @@ local MySQL database is never rebuilt; every migration has a real `down()`.
 | `collection_product` | Many-to-many pivot | composite primary key (`collection_id`, `product_id`) |
 | `product_images` | Product gallery | `product_id`, `path`, `alt_text`, `sort_order`, unique (`product_id`, `path`) |
 | `product_colors` | Colour options | `product_id`, `name`, `hex`, unique (`product_id`, `name`) |
-| `product_sizes` | Size options | `product_id`, `label`, unique (`product_id`, `label`) |
+| `product_sizes` | Sellable variants | `product_id`, `label`, `price`, `price_npr`, `stock_quantity`, unique (`product_id`, `label`). A product with sizes is priced and stocked per size; its own `price`/`price_npr`/`stock_quantity` then hold the lowest size prices and the total stock (`Product::syncFromSizes`), which listings, filters and low-stock checks read |
 | `product_specifications` | Specification rows | `product_id`, `label`, `value`, unique (`product_id`, `label`) |
 
 USD columns are always required. `*_npr` columns are optional whole-rupee
@@ -49,10 +49,10 @@ validation. Approving a review never recalculates `products.rating` or
 | --- | --- | --- |
 | `customers` | Buyers, including guests | `name`, `email` unique, `phone`, `country` |
 | `orders` | Order header and money snapshots | `reference` unique, `customer_id`, `coupon_id`, `coupon_code`, `shipping_method_id`, `shipping_method_name`, `status`, `payment_status`, `payment_provider`, `display_currency`, `exchange_rate`, five USD/NPR amount pairs, `shipping_address` JSON, `billing_address` JSON, `shipping_country`, `notes`, `placed_at`, `ip_address`, soft deletes |
-| `order_items` | Immutable line items | `order_id` cascade, `product_id` nullable, `product_public_id`, `product_name`, `color_name`, `size_label`, `quantity`, `unit_price_usd/npr`, `line_total_usd/npr` |
+| `order_items` | Immutable line items | `order_id` cascade, `product_id` nullable, `product_size_id` nullable (restocks the right size), `product_public_id`, `product_name`, `color_name`, `size_label`, `quantity`, `unit_price_usd/npr`, `line_total_usd/npr` |
 | `payments` | Gateway payments | `order_id`, `provider`, `status`, `amount_usd`, `amount_npr`, `transaction_reference`, `payload` JSON (non-sensitive only), `paid_at` |
 | `order_counters` | Per-year order numbering | `year` primary key, `last_number` |
-| `stock_movements` | Audit trail for stock | `product_id`, `delta`, `quantity_after`, `reason`, `order_id`, `user_id`, `note` |
+| `stock_movements` | Audit trail for stock | `product_id`, `product_size_id` (null for a product without sizes), `delta`, `quantity_after`, `reason`, `order_id`, `user_id`, `note` |
 
 Order amounts are written once when the order is placed and are never
 recalculated in the admin. No card number, CVV, or other raw payment credential

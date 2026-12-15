@@ -79,6 +79,16 @@ $stock->adjust(
 `decrement()` and `increment()` take an absolute quantity. `adjust()` takes a
 signed delta. Each call returns the created `StockMovement`.
 
+**Sizes are the stocked variants.** A product with sizes keeps its stock per
+size; `products.stock_quantity` is then the sum of its sizes. Pass the size
+(`adjust(..., size: $size)`, or a third element in an `adjustMany()` line) and
+the service moves that size and the product total by the same delta, guarding
+both against going below zero. The movement records `product_size_id`, and
+`quantity_after` is the size's. A product without sizes is stocked on its own
+row, as before. `orderLines($order, $sign)` builds the locked lines that
+return or retake an order's items (cancellation, reopening). It skips items
+whose product or size has since been deleted.
+
 For many lines at once (checkout, cancellation) use `adjustMany()`: one guarded
 `UPDATE` for all products and one bulk `INSERT` of movements, whatever the line
 count. The caller must already hold the products' row locks (the movement's
@@ -87,7 +97,7 @@ refuses any product that would go below zero with
 `InsufficientStockException`. It bumps the catalog cache after commit.
 
 ```php
-$stock->adjustMany([[$bowl, -2], [$statue, -1]], StockMovementReason::OrderPlaced, $order);
+$stock->adjustMany([[$bowl, -2, $sixInch], [$statue, -1]], StockMovementReason::OrderPlaced, $order);
 ```
 
 Any other write to catalog data that bypasses Eloquent events (query-builder

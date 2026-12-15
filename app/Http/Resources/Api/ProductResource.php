@@ -65,7 +65,16 @@ class ProductResource extends JsonResource
             'colors' => $product->colors
                 ->map(fn ($color): array => ['name' => $color->name, 'hex' => (string) $color->hex])
                 ->all(),
-            'sizes' => $product->sizes->pluck('label')->values()->all(),
+            // Each size is a variant with its own price (visitor's currency only) and stock.
+            'sizes' => $product->sizes
+                ->map(fn ($size): array => [
+                    'label' => $size->label,
+                    'price' => $currency === Currency::Npr ? (int) $size->price_npr : (float) $size->price,
+                    'stockStatus' => $size->stock_status->value,
+                    'stockCount' => (int) $size->stock_quantity,
+                ])
+                ->values()
+                ->all(),
             'stockStatus' => $product->stock_status->value,
             'stockCount' => (int) $product->stock_quantity,
             'isBestseller' => (bool) $product->is_bestseller,

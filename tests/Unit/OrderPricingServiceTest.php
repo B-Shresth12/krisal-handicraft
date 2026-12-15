@@ -124,7 +124,7 @@ class OrderPricingServiceTest extends TestCase
         $this->product(['public_id' => 'few', 'stock_quantity' => 2]);
         $options = $this->product(['public_id' => 'opts']);
         $options->colors()->create(['name' => 'Bronze', 'hex' => '#A87C4F', 'sort_order' => 1]);
-        $options->sizes()->create(['label' => 'Large', 'sort_order' => 1]);
+        $options->sizes()->create(['label' => 'Large', 'price' => $options->price, 'price_npr' => $options->price_npr, 'stock_quantity' => $options->stock_quantity, 'sort_order' => 1]);
         $this->product(['public_id' => 'plain']);
 
         $quote = $this->quote([

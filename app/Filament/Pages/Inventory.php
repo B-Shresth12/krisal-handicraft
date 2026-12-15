@@ -8,6 +8,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\TableDefaults;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Services\StockService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -49,7 +50,7 @@ class Inventory extends Page implements HasTable
     {
         return TableDefaults::apply(
             $table
-                ->query(Product::query()->with('category'))
+                ->query(Product::query()->with('category')->withCount('sizes'))
                 ->columns([
                     TextColumn::make('name')
                         ->searchable()
@@ -116,6 +117,15 @@ class Inventory extends Page implements HasTable
                         ->label('Adjust stock')
                         ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
                         ->schema([
+                            // A product with sizes is stocked per size.
+                            Select::make('size_id')
+                                ->label('Size')
+                                ->options(fn (Product $record): array => $record->sizes()->orderBy('sort_order')->orderBy('id')
+                                    ->get(['id', 'label', 'stock_quantity'])
+                                    ->mapWithKeys(fn (ProductSize $size): array => [$size->id => "{$size->label} ({$size->stock_quantity} in stock)"])
+                                    ->all())
+                                ->visible(fn (Product $record): bool => $record->sizes_count > 0)
+                                ->required(),
                             Select::make('mode')
                                 ->label('Operation')
                                 ->options([
@@ -139,11 +149,12 @@ class Inventory extends Page implements HasTable
                         ])
                         ->action(function (Product $record, array $data): void {
                             $quantity = (int) $data['quantity'];
+                            $size = isset($data['size_id']) ? $record->sizes()->findOrFail($data['size_id']) : null;
 
                             $delta = match ($data['mode']) {
                                 'add' => $quantity,
                                 'remove' => -$quantity,
-                                'set' => $quantity - (int) $record->stock_quantity,
+                                'set' => $quantity - (int) ($size ?? $record)->stock_quantity,
                                 default => 0,
                             };
 
@@ -163,6 +174,7 @@ class Inventory extends Page implements HasTable
                                     reason: StockMovementReason::Manual,
                                     note: $data['note'] ?? null,
                                     userId: auth()->id(),
+                                    size: $size,
                                 );
                             } catch (InsufficientStockException $exception) {
                                 Notification::make()
@@ -179,7 +191,7 @@ class Inventory extends Page implements HasTable
                             Notification::make()
                                 ->success()
                                 ->title('Stock updated')
-                                ->body('New quantity: '.$record->fresh()->stock_quantity)
+                                ->body('New quantity: '.($size ?? $record)->fresh()->stock_quantity)
                                 ->send();
                         }),
                 ]),

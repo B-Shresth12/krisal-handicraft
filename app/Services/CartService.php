@@ -261,7 +261,7 @@ class CartService
     private function activeProduct(string $productId): Product
     {
         return Product::query()->where('is_active', true)->where('public_id', $productId)
-            ->with(['colors:id,product_id,name', 'sizes:id,product_id,label'])
+            ->with(['colors:id,product_id,name', 'sizes:id,product_id,label,stock_quantity'])
             ->first()
             ?? throw new HttpResponseException(ApiResponse::error('Product not found.', 404));
     }
@@ -277,7 +277,7 @@ class CartService
 
     private function assertStock(Product $product, string $color, string $size, int $quantity): void
     {
-        $issue = $this->pricing->stockIssue($product, $quantity);
+        $issue = $this->pricing->stockIssue($product->variant($size) ?? $product, $quantity);
 
         if ($issue === null) {
             return;

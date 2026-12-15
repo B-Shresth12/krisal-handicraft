@@ -27,7 +27,7 @@ class ServerCartApiTest extends TestCase
 
         $this->bowl = Product::factory()->create(['public_id' => 'kh-00001', 'price' => 50, 'stock_quantity' => 5]);
         $this->bowl->colors()->create(['name' => 'Bronze', 'hex' => '#A87C4F', 'sort_order' => 1]);
-        $this->bowl->sizes()->create(['label' => '4/5 inch Set', 'sort_order' => 1]);
+        $this->bowl->sizes()->create(['label' => '4/5 inch Set', 'price' => $this->bowl->price, 'price_npr' => $this->bowl->price_npr, 'stock_quantity' => $this->bowl->stock_quantity, 'sort_order' => 1]);
     }
 
     private function guest(string $token = self::GUEST): array
@@ -136,7 +136,7 @@ class ServerCartApiTest extends TestCase
     public function test_merge_on_login_sums_quantities_and_deletes_the_guest_cart(): void
     {
         Coupon::factory()->create(['code' => 'GUEST5', 'value' => 5]);
-        $this->bowl->update(['stock_quantity' => 200]);
+        $this->bowl->sizes()->firstOrFail()->update(['stock_quantity' => 200]);
         $customer = Customer::factory()->registered()->create();
         $auth = $this->bearer($customer);
 
